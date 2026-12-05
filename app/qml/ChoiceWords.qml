@@ -190,7 +190,7 @@ QtObject {
     function audiogramUnitName(choice: string): string {
         switch (choice) {
         case "dbHl":
-            return KI18n.i18nc("@item decibels hearing level, the unit of a hearing test's chart", "dB HL");
+            return KI18n.i18nc("@item decibels hearing level, the unit of an audiogram's chart", "dB HL");
         case "dbFs":
             return KI18n.i18nc("@item decibels below full scale, levels measured in this program", "dBFS");
         }

@@ -219,8 +219,8 @@ TEST(Audiogram, ItsParametersAreValidHiddenAndAutomatable)
 
 TEST(Audiogram, ItHasTheUsualTestsPointsAndTheExtendedOnesAbove)
 {
-    // The eleven of a usual hearing test, then the four an extended
-    // high-frequency test adds: an audiogram that has them loses none.
+    // The eleven of a usual audiogram, then the four an extended
+    // high-frequency audiogram adds: an audiogram that has them loses none.
     const std::vector<int> expected{
         125, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 10000, 12500, 14000, 16000};
     EXPECT_EQ(std::vector<int>(kAudiogramFrequenciesHz.begin(), kAudiogramFrequenciesHz.end()), expected);

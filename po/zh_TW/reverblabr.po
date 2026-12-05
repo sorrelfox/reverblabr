@@ -2787,7 +2787,7 @@ msgid "Adaptive"
 msgstr "自適應"
 
 #: app/qml/ChoiceWords.qml:193
-msgctxt "@item decibels hearing level, the unit of a hearing test's chart"
+msgctxt "@item decibels hearing level, the unit of an audiogram's chart"
 msgid "dB HL"
 msgstr "dB HL"
 
@@ -13280,17 +13280,20 @@ msgstr "最末端一直有一個限制器在運作。它會讓聲音保持在「
 msgctxt "@info help page of the Hearing Compensation 16 block"
 msgid ""
 "A new block has every gain at 0 dB, so it changes nothing until you set it. "
-"Set it by hand, or let it start from your audiogram, the chart from a hearing"
-" test."
-msgstr "新區塊的所有增益都是 0 dB，因此在您設定之前不會改變任何東西。您可以手動設定，或讓它從您的聽力圖開始，也就是聽力檢查得到的圖表。"
+"Set it by hand, or let it start from your audiogram, a chart of the quietest "
+"level each ear hears at each frequency."
+msgstr ""
+"新區塊的所有增益都是 0 "
+"dB，因此在您設定之前不會改變任何東西。您可以手動設定，或讓它從您的聽力圖開始，也就是記錄每一耳在每個頻率聽得到的最低準位的圖表。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:34
 msgctxt "@info help page of the Hearing Compensation 16 block"
 msgid ""
-"Reverblabr is not a medical device. It shapes sound for listening and does "
-"not replace an audiologist or a hearing aid. If your hearing has changed, "
-"have it checked."
-msgstr "Reverblabr 不是醫療器材。它只是為了聆聽而調整聲音，無法取代聽力師或助聽器。如果您的聽力有所改變，請去做檢查。"
+"Reverblabr is not a medical device. It shapes sound for listening comfort and"
+" measures nothing about anybody's health. It does not replace professional "
+"care. If your hearing has changed, see a doctor."
+msgstr ""
+"Reverblabr 不是醫療器材。它只是為了聆聽舒適而調整聲音，也不測量任何與健康有關的指標。它無法取代專業人員的協助。如果您的聽力有所改變，請就醫。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:46
 msgctxt "@info help page of the Hearing Compensation 16 block"
@@ -13691,19 +13694,20 @@ msgstr "聽力圖"
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:193
 msgctxt "@info help page of the Hearing Compensation 16 block"
 msgid ""
-"An audiogram is the chart a hearing test gives you: for each pitch, the "
-"quietest level the ear heard. If you have one for this ear, type it in here "
-"and the block can set its bands from it. Click the heading to open it."
-msgstr ""
-"聽力圖是聽力檢查給您的圖表：記錄每個音高下，耳朵聽得到的最低準位。如果您有這一耳的聽力圖，請在此輸入，區塊就能依據它設定各頻段。按一下標題即可展開。"
+"An audiogram is a chart of the quietest level each ear hears at each "
+"frequency. If you have one for this ear, type it in here and the block can "
+"set its bands from it. Click the heading to open it."
+msgstr "聽力圖是記錄每一耳在每個頻率聽得到的最低準位的圖表。如果您有這一耳的聽力圖，請在此輸入，區塊就能依據它設定各頻段。按一下標題即可展開。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:194
 msgctxt "@info help page of the Hearing Compensation 16 block"
 msgid ""
-"It has a line for each of the eleven pitches a hearing test usually checks, "
-"from 125 Hz to 8000 Hz, and for the four higher ones an extended test adds: "
+"It has a line for each of the eleven pitches an audiogram usually shows, from"
+" 125 Hz to 8000 Hz, and for the four higher ones an extended audiogram adds: "
 "10000, 12500, 14000 and 16000 Hz. On each line, choose what was found:"
-msgstr "聽力檢查通常會測量十一個音高，從 125 Hz 到 8000 Hz，延伸檢查還會再加上更高的四個：10000、12500、14000 和 16000 Hz。這裡每個音高各有一行。請在每一行選擇檢查結果："
+msgstr ""
+"聽力圖通常會列出十一個音高，從 125 Hz 到 8000 Hz，延伸聽力圖還會再加上更高的四個：10000、12500、14000 和 16000 "
+"Hz。這裡每個音高各有一行。請在每一行選擇記錄的結果："
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:197
 msgctxt ""
@@ -13749,12 +13753,11 @@ msgstr "測量單位"
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:210
 msgctxt "@info help page of the Hearing Compensation 16 block"
 msgid ""
-"What the audiogram's numbers mean. dB HL, decibels hearing level, is what a "
-"hearing test writes on its chart: 0 is what a young ear with good hearing "
-"just hears. Choose it for an audiogram from a test; a new block uses it."
+"What the audiogram's numbers mean. dB HL, decibels hearing level, is the unit"
+" an audiogram's chart uses: 0 is what a young ear with good hearing just "
+"hears. Choose it for an audiogram you were given; a new block uses it."
 msgstr ""
-"聽力圖數字的意義。dB HL（聽力準位分貝）是聽力檢查在圖表上記錄的單位：0 "
-"代表聽力良好的年輕耳朵剛好聽得到的音量。來自聽力檢查的聽力圖請選擇此項；新區塊也使用此項。"
+"聽力圖數字的意義。dB HL（聽力準位分貝）是聽力圖所用的單位：0 代表聽力良好的年輕耳朵剛好聽得到的音量。您拿到的聽力圖請選擇此項；新區塊也使用此項。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:211
 msgctxt "@info help page of the Hearing Compensation 16 block"
@@ -13773,12 +13776,12 @@ msgstr "已測過響準位"
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:219
 msgctxt "@info help page of the Hearing Compensation 16 block"
 msgid ""
-"Tick it on a line where the test also found the level at which sound becomes "
-"too loud, and type that level in the box beside it. The fit then puts the "
-"ceiling there 5 dB below it. Where none is given, the fit takes 100 dB HL, a "
-"level most people find uncomfortable."
+"Tick it on a line where the audiogram also gives the level at which sound "
+"becomes too loud, and type that level in the box beside it. The fit then puts"
+" the ceiling there 5 dB below it. Where none is given, the fit takes 100 dB "
+"HL, a level most people find uncomfortable."
 msgstr ""
-"如果檢查也測出了聲音開始變得太大聲的準位，請在該行勾選此項，並在旁邊的方塊中輸入該準位。選配時就會把該處的上限設在比它低 5 dB "
+"如果聽力圖也列出了聲音開始變得太大聲的準位，請在該行勾選此項，並在旁邊的方塊中輸入該準位。選配時就會把該處的上限設在比它低 5 dB "
 "的位置。沒有提供時，選配會採用 100 dB HL，這是大多數人覺得不舒服的準位。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:225
@@ -13816,7 +13819,7 @@ msgstr ""
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:230
 msgctxt "@info help page of the Hearing Compensation 16 block"
-msgid "Treat the result as a starting point, and adjust by ear."
+msgid "Take the result as a starting point, and adjust by ear."
 msgstr "請把結果當作起點，再憑耳朵調整。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:237
@@ -13979,18 +13982,19 @@ msgid ""
 "A new block has six points, at 250 Hz, 500 Hz, 1 kHz, 2 kHz, 4 kHz and 8 kHz,"
 " where an audiogram has its main lines. All their gains are at 0 dB, so it "
 "changes nothing until you set it. Set it by hand, or let it start from your "
-"audiogram, the chart from a hearing test."
+"audiogram, a chart of the quietest level each ear hears at each frequency."
 msgstr ""
 "新區塊有六個控制點，位於 250 Hz、500 Hz、1 kHz、2 kHz、4 kHz 和 8 kHz，也就是聽力圖主要的幾條線所在之處。它們的增益都是"
-" 0 dB，因此在您設定之前不會改變任何東西。您可以手動設定，或讓它從您的聽力圖開始，也就是聽力檢查得到的圖表。"
+" 0 dB，因此在您設定之前不會改變任何東西。您可以手動設定，或讓它從您的聽力圖開始，也就是記錄每一耳在每個頻率聽得到的最低準位的圖表。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:37
 msgctxt "@info help page of the Hearing Compensation 64 block"
 msgid ""
-"Reverblabr is not a medical device. It shapes sound for listening and does "
-"not replace an audiologist or a hearing aid. If your hearing has changed, "
-"have it checked."
-msgstr "Reverblabr 不是醫療器材。它只是為了聆聽而調整聲音，無法取代聽力師或助聽器。如果您的聽力有所改變，請去做檢查。"
+"Reverblabr is not a medical device. It shapes sound for listening comfort and"
+" measures nothing about anybody's health. It does not replace professional "
+"care. If your hearing has changed, see a doctor."
+msgstr ""
+"Reverblabr 不是醫療器材。它只是為了聆聽舒適而調整聲音，也不測量任何與健康有關的指標。它無法取代專業人員的協助。如果您的聽力有所改變，請就醫。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:49
 msgctxt "@info help page of the Hearing Compensation 64 block"
@@ -14344,19 +14348,20 @@ msgstr ""
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:222
 msgctxt "@info help page of the Hearing Compensation 64 block"
 msgid ""
-"An audiogram is the chart a hearing test gives you: for each pitch, the "
-"quietest level the ear heard. If you have one for this ear, type it in here "
-"and the block can set its bands from it. Click the heading to open it."
-msgstr ""
-"聽力圖是聽力檢查給您的圖表：記錄每個音高下，耳朵聽得到的最低準位。如果您有這一耳的聽力圖，請在此輸入，區塊就能依據它設定各頻段。按一下標題即可展開。"
+"An audiogram is a chart of the quietest level each ear hears at each "
+"frequency. If you have one for this ear, type it in here and the block can "
+"set its bands from it. Click the heading to open it."
+msgstr "聽力圖是記錄每一耳在每個頻率聽得到的最低準位的圖表。如果您有這一耳的聽力圖，請在此輸入，區塊就能依據它設定各頻段。按一下標題即可展開。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:223
 msgctxt "@info help page of the Hearing Compensation 64 block"
 msgid ""
-"It has a line for each of the eleven pitches a hearing test usually checks, "
-"from 125 Hz to 8000 Hz, and for the four higher ones an extended test adds: "
+"It has a line for each of the eleven pitches an audiogram usually shows, from"
+" 125 Hz to 8000 Hz, and for the four higher ones an extended audiogram adds: "
 "10000, 12500, 14000 and 16000 Hz. On each line, choose what was found:"
-msgstr "聽力檢查通常會測量十一個音高，從 125 Hz 到 8000 Hz，延伸檢查還會再加上更高的四個：10000、12500、14000 和 16000 Hz。這裡每個音高各有一行。請在每一行選擇檢查結果："
+msgstr ""
+"聽力圖通常會列出十一個音高，從 125 Hz 到 8000 Hz，延伸聽力圖還會再加上更高的四個：10000、12500、14000 和 16000 "
+"Hz。這裡每個音高各有一行。請在每一行選擇記錄的結果："
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:226
 msgctxt ""
@@ -14395,12 +14400,11 @@ msgstr ""
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:239
 msgctxt "@info help page of the Hearing Compensation 64 block"
 msgid ""
-"What the audiogram's numbers mean. dB HL, decibels hearing level, is what a "
-"hearing test writes on its chart: 0 is what a young ear with good hearing "
-"just hears. Choose it for an audiogram from a test; a new block uses it."
+"What the audiogram's numbers mean. dB HL, decibels hearing level, is the unit"
+" an audiogram's chart uses: 0 is what a young ear with good hearing just "
+"hears. Choose it for an audiogram you were given; a new block uses it."
 msgstr ""
-"聽力圖數字的意義。dB HL（聽力準位分貝）是聽力檢查在圖表上記錄的單位：0 "
-"代表聽力良好的年輕耳朵剛好聽得到的音量。來自聽力檢查的聽力圖請選擇此項；新區塊也使用此項。"
+"聽力圖數字的意義。dB HL（聽力準位分貝）是聽力圖所用的單位：0 代表聽力良好的年輕耳朵剛好聽得到的音量。您拿到的聽力圖請選擇此項；新區塊也使用此項。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:240
 msgctxt "@info help page of the Hearing Compensation 64 block"
@@ -14412,12 +14416,12 @@ msgstr "dBFS 適用於透過您聆聽時所用的同一副耳機、以數位準�
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:248
 msgctxt "@info help page of the Hearing Compensation 64 block"
 msgid ""
-"Tick it on a line where the test also found the level at which sound becomes "
-"too loud, and type that level in the box beside it. The fit then puts the "
-"ceiling there 5 dB below it. Where none is given, the fit takes 100 dB HL, a "
-"level most people find uncomfortable."
+"Tick it on a line where the audiogram also gives the level at which sound "
+"becomes too loud, and type that level in the box beside it. The fit then puts"
+" the ceiling there 5 dB below it. Where none is given, the fit takes 100 dB "
+"HL, a level most people find uncomfortable."
 msgstr ""
-"如果檢查也測出了聲音開始變得太大聲的準位，請在該行勾選此項，並在旁邊的方塊中輸入該準位。選配時就會把該處的上限設在比它低 5 dB "
+"如果聽力圖也列出了聲音開始變得太大聲的準位，請在該行勾選此項，並在旁邊的方塊中輸入該準位。選配時就會把該處的上限設在比它低 5 dB "
 "的位置。沒有提供時，選配會採用 100 dB HL，這是大多數人覺得不舒服的準位。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:256
@@ -14450,7 +14454,7 @@ msgstr ""
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:259
 msgctxt "@info help page of the Hearing Compensation 64 block"
-msgid "Treat the result as a starting point, and adjust by ear."
+msgid "Take the result as a starting point, and adjust by ear."
 msgstr "請把結果當作起點，再憑耳朵調整。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:266

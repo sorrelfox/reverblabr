@@ -34,8 +34,8 @@ namespace rb::dsp
 /// audiogramParams().
 
 /// The frequencies an audiogram has a point at, in Hz, low to high: the
-/// eleven a hearing test usually checks, 125 Hz to 8 kHz, then the four
-/// above them that an extended high-frequency test adds, up to 16 kHz,
+/// eleven an audiogram usually shows, 125 Hz to 8 kHz, then the four
+/// above them that an extended high-frequency audiogram adds, up to 16 kHz,
 /// where the listening blocks' filterbank ends.
 ///
 /// **Only ever added to**: a point's frequency is in its parameters' ids

@@ -30,8 +30,8 @@ HelpPage {
             KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "The block holds the sound back by about six thousandths of a second, far too little to notice."),
             KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "When the block starts, its lift comes in gently over one second, so the first sound is never a sudden jump in volume."),
             KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "At the very end a limiter is always at work. It keeps the sound under the Output ceiling, including the peaks that fall between the digital samples."),
-            KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "A new block has every gain at 0 dB, so it changes nothing until you set it. Set it by hand, or let it start from your audiogram, the chart from a hearing test."),
-            KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "Reverblabr is not a medical device. It shapes sound for listening and does not replace an audiologist or a hearing aid. If your hearing has changed, have it checked.")
+            KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "A new block has every gain at 0 dB, so it changes nothing until you set it. Set it by hand, or let it start from your audiogram, a chart of the quietest level each ear hears at each frequency."),
+            KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "Reverblabr is not a medical device. It shapes sound for listening comfort and measures nothing about anybody's health. It does not replace professional care. If your hearing has changed, see a doctor.")
         ]
     }
 
@@ -190,8 +190,8 @@ HelpPage {
     HelpSection {
         title: KI18n.i18nc("@title:group the quietest levels one ear hears, at each frequency", "Audiogram")
         paragraphs: [
-            KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "An audiogram is the chart a hearing test gives you: for each pitch, the quietest level the ear heard. If you have one for this ear, type it in here and the block can set its bands from it. Click the heading to open it."),
-            KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "It has a line for each of the eleven pitches a hearing test usually checks, from 125 Hz to 8000 Hz, and for the four higher ones an extended test adds: 10000, 12500, 14000 and 16000 Hz. On each line, choose what was found:")
+            KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "An audiogram is a chart of the quietest level each ear hears at each frequency. If you have one for this ear, type it in here and the block can set its bands from it. Click the heading to open it."),
+            KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "It has a line for each of the eleven pitches an audiogram usually shows, from 125 Hz to 8000 Hz, and for the four higher ones an extended audiogram adds: 10000, 12500, 14000 and 16000 Hz. On each line, choose what was found:")
         ]
         points: [
             KI18n.i18nc("@info help page of the Hearing Compensation 16 block, one choice of an audiogram line", "The first choice, a dash, means nothing was measured at this pitch. The block works it out from the pitches either side."),
@@ -207,7 +207,7 @@ HelpPage {
         setting: true
         title: KI18n.i18nc("@label what the audiogram's levels are measured in", "Measured in")
         paragraphs: [
-            KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "What the audiogram's numbers mean. dB HL, decibels hearing level, is what a hearing test writes on its chart: 0 is what a young ear with good hearing just hears. Choose it for an audiogram from a test; a new block uses it."),
+            KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "What the audiogram's numbers mean. dB HL, decibels hearing level, is the unit an audiogram's chart uses: 0 is what a young ear with good hearing just hears. Choose it for an audiogram you were given; a new block uses it."),
             KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "dBFS is for levels measured as digital levels through the very headphones you listen with. Such numbers mean nothing with other headphones.")
         ]
     }
@@ -216,7 +216,7 @@ HelpPage {
         setting: true
         title: KI18n.i18nc("@option:check a 'too loud' level was measured at this frequency", "Too loud given")
         paragraphs: [
-            KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "Tick it on a line where the test also found the level at which sound becomes too loud, and type that level in the box beside it. The fit then puts the ceiling there 5 dB below it. Where none is given, the fit takes 100 dB HL, a level most people find uncomfortable.")
+            KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "Tick it on a line where the audiogram also gives the level at which sound becomes too loud, and type that level in the box beside it. The fit then puts the ceiling there 5 dB below it. Where none is given, the fit takes 100 dB HL, a level most people find uncomfortable.")
         ]
     }
 
@@ -227,7 +227,7 @@ HelpPage {
             KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "Sets every band's Soft, Average and Loud gains and its Ceiling from the audiogram, in one step, following a published fitting rule. One undo takes it all back."),
             KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "The lift for ordinary speech is never more than the ear has lost at that pitch, and no band gets more than Most gain, nor more than 50 dB however high Most gain is."),
             KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "A band may be marked with a warning sign: where the audiogram says no response, or where the ear would need more than that. More lift is unlikely to help there. Frequency Lowering can move that sound to a range the ear does hear."),
-            KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "Treat the result as a starting point, and adjust by ear.")
+            KI18n.i18nc("@info help page of the Hearing Compensation 16 block", "Take the result as a starting point, and adjust by ear.")
         ]
     }
 

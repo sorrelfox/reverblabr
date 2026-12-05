@@ -951,7 +951,7 @@ msgid ""
 "ceiling. Its settings can be worked out from an audiogram."
 msgstr ""
 "片耳に、かすかにしか聞こえない音をより多く届けます。16 "
-"の各バンドで、小さな音は大きく、大きな音は少しだけ持ち上げ、上限を超える音は出しません。設定はオージオグラム（聴力検査の結果）から求められます。"
+"の各バンドで、小さな音は大きく、大きな音は少しだけ持ち上げ、上限を超える音は出しません。設定はオージオグラムから求められます。"
 
 #: app/blockpresentation.cpp:452
 msgctxt ""
@@ -2816,7 +2816,7 @@ msgid "Adaptive"
 msgstr "適応型"
 
 #: app/qml/ChoiceWords.qml:193
-msgctxt "@item decibels hearing level, the unit of a hearing test's chart"
+msgctxt "@item decibels hearing level, the unit of an audiogram's chart"
 msgid "dB HL"
 msgstr "dB HL"
 
@@ -13606,21 +13606,21 @@ msgstr "最後には常にリミッターが働いています。デジタルの
 msgctxt "@info help page of the Hearing Compensation 16 block"
 msgid ""
 "A new block has every gain at 0 dB, so it changes nothing until you set it. "
-"Set it by hand, or let it start from your audiogram, the chart from a hearing"
-" test."
+"Set it by hand, or let it start from your audiogram, a chart of the quietest "
+"level each ear hears at each frequency."
 msgstr ""
 "新しいブロックではすべてのゲインが 0 dB "
-"なので、設定するまで何も変わりません。手動で設定するか、オージオグラム（聴力検査の結果の図）から始めてください。"
+"なので、設定するまで何も変わりません。手動で設定するか、オージオグラム（それぞれの耳が各周波数で聞き取れる最も小さなレベルを示す図）から始めてください。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:34
 msgctxt "@info help page of the Hearing Compensation 16 block"
 msgid ""
-"Reverblabr is not a medical device. It shapes sound for listening and does "
-"not replace an audiologist or a hearing aid. If your hearing has changed, "
-"have it checked."
+"Reverblabr is not a medical device. It shapes sound for listening comfort and"
+" measures nothing about anybody's health. It does not replace professional "
+"care. If your hearing has changed, see a doctor."
 msgstr ""
 "Reverblabr "
-"は医療機器ではありません。聞きやすいように音を整えるものであり、聴覚の専門家や補聴器の代わりにはなりません。聞こえ方が変わったと感じたら、検査を受けてください。"
+"は医療機器ではありません。聞き心地がよいように音を整えるものであり、誰の健康についても何も測定しません。専門家によるケアの代わりにはなりません。聞こえ方が変わったと感じたら、医師の診察を受けてください。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:46
 msgctxt "@info help page of the Hearing Compensation 16 block"
@@ -14045,19 +14045,21 @@ msgstr "オージオグラム"
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:193
 msgctxt "@info help page of the Hearing Compensation 16 block"
 msgid ""
-"An audiogram is the chart a hearing test gives you: for each pitch, the "
-"quietest level the ear heard. If you have one for this ear, type it in here "
-"and the block can set its bands from it. Click the heading to open it."
+"An audiogram is a chart of the quietest level each ear hears at each "
+"frequency. If you have one for this ear, type it in here and the block can "
+"set its bands from it. Click the heading to open it."
 msgstr ""
-"オージオグラムは聴力検査で渡される図で、周波数ごとに、耳が聞き取れた最も小さなレベルを示します。この耳のオージオグラムがあればここに入力してください。ブロックがそれをもとにバンドを設定できます。見出しをクリックすると開きます。"
+"オージオグラムは、それぞれの耳が各周波数で聞き取れる最も小さなレベルを示す図です。この耳のオージオグラムがあればここに入力してください。ブロックがそれをもとにバンドを設定できます。見出しをクリックすると開きます。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:194
 msgctxt "@info help page of the Hearing Compensation 16 block"
 msgid ""
-"It has a line for each of the eleven pitches a hearing test usually checks, "
-"from 125 Hz to 8000 Hz, and for the four higher ones an extended test adds: "
+"It has a line for each of the eleven pitches an audiogram usually shows, from"
+" 125 Hz to 8000 Hz, and for the four higher ones an extended audiogram adds: "
 "10000, 12500, 14000 and 16000 Hz. On each line, choose what was found:"
-msgstr "聴力検査で通常調べる 125 Hz から 8000 Hz までの 11 の周波数と、拡張検査で加わるさらに高い 10000、12500、14000、16000 Hz の 4 つの周波数ごとに 1 行ずつあります。各行で、検査の結果を選んでください:"
+msgstr ""
+"オージオグラムに通常ある 125 Hz から 8000 Hz までの 11 の周波数と、拡張オージオグラムで加わるさらに高い "
+"10000、12500、14000、16000 Hz の 4 つの周波数ごとに 1 行ずつあります。各行で、記録されている結果を選んでください:"
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:197
 msgctxt ""
@@ -14104,12 +14106,12 @@ msgstr "測定単位"
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:210
 msgctxt "@info help page of the Hearing Compensation 16 block"
 msgid ""
-"What the audiogram's numbers mean. dB HL, decibels hearing level, is what a "
-"hearing test writes on its chart: 0 is what a young ear with good hearing "
-"just hears. Choose it for an audiogram from a test; a new block uses it."
+"What the audiogram's numbers mean. dB HL, decibels hearing level, is the unit"
+" an audiogram's chart uses: 0 is what a young ear with good hearing just "
+"hears. Choose it for an audiogram you were given; a new block uses it."
 msgstr ""
-"オージオグラムの数値が何を表すかです。dB HL（聴力レベルのデシベル）は聴力検査の図に書かれる単位で、0 "
-"は聴力のよい若い人の耳がかろうじて聞き取れる大きさです。検査で得たオージオグラムにはこれを選んでください。新しいブロックではこれが使われます。"
+"オージオグラムの数値が何を表すかです。dB HL（聴力レベルのデシベル）はオージオグラムの図で使われる単位で、0 "
+"は聴力のよい若い人の耳がかろうじて聞き取れる大きさです。受け取ったオージオグラムにはこれを選んでください。新しいブロックではこれが使われます。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:211
 msgctxt "@info help page of the Hearing Compensation 16 block"
@@ -14129,12 +14131,12 @@ msgstr "不快レベルあり"
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:219
 msgctxt "@info help page of the Hearing Compensation 16 block"
 msgid ""
-"Tick it on a line where the test also found the level at which sound becomes "
-"too loud, and type that level in the box beside it. The fit then puts the "
-"ceiling there 5 dB below it. Where none is given, the fit takes 100 dB HL, a "
-"level most people find uncomfortable."
+"Tick it on a line where the audiogram also gives the level at which sound "
+"becomes too loud, and type that level in the box beside it. The fit then puts"
+" the ceiling there 5 dB below it. Where none is given, the fit takes 100 dB "
+"HL, a level most people find uncomfortable."
 msgstr ""
-"検査で、音がうるさすぎると感じるレベル（不快レベル）も測った行では、これにチェックを入れ、そのレベルを隣の欄に入力してください。すると設定時に、その周波数の上限がそのレベルの"
+"オージオグラムに、音がうるさすぎると感じるレベル（不快レベル）も記されている行では、これにチェックを入れ、そのレベルを隣の欄に入力してください。すると設定時に、その周波数の上限がそのレベルの"
 " 5 dB 下になります。指定がない場合は、ほとんどの人が不快に感じる 100 dB HL が使われます。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:225
@@ -14151,7 +14153,7 @@ msgid ""
 "audiogram, in one step, following a published fitting rule. One undo takes it"
 " all back."
 msgstr ""
-"公開されている処方式に従って、オージオグラムから各バンドの「小さな音」「普通の音」「大きな音」のゲインと「上限」を一度に設定します。「元に戻す」1 "
+"公開されている計算式に従って、オージオグラムから各バンドの「小さな音」「普通の音」「大きな音」のゲインと「上限」を一度に設定します。「元に戻す」1 "
 "回ですべて元に戻ります。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:228
@@ -14176,7 +14178,7 @@ msgstr ""
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:230
 msgctxt "@info help page of the Hearing Compensation 16 block"
-msgid "Treat the result as a starting point, and adjust by ear."
+msgid "Take the result as a starting point, and adjust by ear."
 msgstr "結果は出発点と考え、耳で聞きながら調整してください。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:237
@@ -14344,20 +14346,21 @@ msgid ""
 "A new block has six points, at 250 Hz, 500 Hz, 1 kHz, 2 kHz, 4 kHz and 8 kHz,"
 " where an audiogram has its main lines. All their gains are at 0 dB, so it "
 "changes nothing until you set it. Set it by hand, or let it start from your "
-"audiogram, the chart from a hearing test."
+"audiogram, a chart of the quietest level each ear hears at each frequency."
 msgstr ""
 "新しいブロックには、オージオグラムの主な周波数にあたる 250 Hz、500 Hz、1 kHz、2 kHz、4 kHz、8 kHz の 6 "
-"つの点があります。どのゲインも 0 dB なので、設定するまで何も変わりません。手動で設定するか、オージオグラム（聴力検査の結果の図）から始めてください。"
+"つの点があります。どのゲインも 0 dB "
+"なので、設定するまで何も変わりません。手動で設定するか、オージオグラム（それぞれの耳が各周波数で聞き取れる最も小さなレベルを示す図）から始めてください。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:37
 msgctxt "@info help page of the Hearing Compensation 64 block"
 msgid ""
-"Reverblabr is not a medical device. It shapes sound for listening and does "
-"not replace an audiologist or a hearing aid. If your hearing has changed, "
-"have it checked."
+"Reverblabr is not a medical device. It shapes sound for listening comfort and"
+" measures nothing about anybody's health. It does not replace professional "
+"care. If your hearing has changed, see a doctor."
 msgstr ""
 "Reverblabr "
-"は医療機器ではありません。聞きやすいように音を整えるものであり、聴覚の専門家や補聴器の代わりにはなりません。聞こえ方が変わったと感じたら、検査を受けてください。"
+"は医療機器ではありません。聞き心地がよいように音を整えるものであり、誰の健康についても何も測定しません。専門家によるケアの代わりにはなりません。聞こえ方が変わったと感じたら、医師の診察を受けてください。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:49
 msgctxt "@info help page of the Hearing Compensation 64 block"
@@ -14737,19 +14740,21 @@ msgstr ""
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:222
 msgctxt "@info help page of the Hearing Compensation 64 block"
 msgid ""
-"An audiogram is the chart a hearing test gives you: for each pitch, the "
-"quietest level the ear heard. If you have one for this ear, type it in here "
-"and the block can set its bands from it. Click the heading to open it."
+"An audiogram is a chart of the quietest level each ear hears at each "
+"frequency. If you have one for this ear, type it in here and the block can "
+"set its bands from it. Click the heading to open it."
 msgstr ""
-"オージオグラムは聴力検査で渡される図で、周波数ごとに、耳が聞き取れた最も小さなレベルを示します。この耳のオージオグラムがあればここに入力してください。ブロックがそれをもとにバンドを設定できます。見出しをクリックすると開きます。"
+"オージオグラムは、それぞれの耳が各周波数で聞き取れる最も小さなレベルを示す図です。この耳のオージオグラムがあればここに入力してください。ブロックがそれをもとにバンドを設定できます。見出しをクリックすると開きます。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:223
 msgctxt "@info help page of the Hearing Compensation 64 block"
 msgid ""
-"It has a line for each of the eleven pitches a hearing test usually checks, "
-"from 125 Hz to 8000 Hz, and for the four higher ones an extended test adds: "
+"It has a line for each of the eleven pitches an audiogram usually shows, from"
+" 125 Hz to 8000 Hz, and for the four higher ones an extended audiogram adds: "
 "10000, 12500, 14000 and 16000 Hz. On each line, choose what was found:"
-msgstr "聴力検査で通常調べる 125 Hz から 8000 Hz までの 11 の周波数と、拡張検査で加わるさらに高い 10000、12500、14000、16000 Hz の 4 つの周波数ごとに 1 行ずつあります。各行で、検査の結果を選んでください:"
+msgstr ""
+"オージオグラムに通常ある 125 Hz から 8000 Hz までの 11 の周波数と、拡張オージオグラムで加わるさらに高い "
+"10000、12500、14000、16000 Hz の 4 つの周波数ごとに 1 行ずつあります。各行で、記録されている結果を選んでください:"
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:226
 msgctxt ""
@@ -14789,12 +14794,12 @@ msgstr ""
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:239
 msgctxt "@info help page of the Hearing Compensation 64 block"
 msgid ""
-"What the audiogram's numbers mean. dB HL, decibels hearing level, is what a "
-"hearing test writes on its chart: 0 is what a young ear with good hearing "
-"just hears. Choose it for an audiogram from a test; a new block uses it."
+"What the audiogram's numbers mean. dB HL, decibels hearing level, is the unit"
+" an audiogram's chart uses: 0 is what a young ear with good hearing just "
+"hears. Choose it for an audiogram you were given; a new block uses it."
 msgstr ""
-"オージオグラムの数値が何を表すかです。dB HL（聴力レベルのデシベル）は聴力検査の図に書かれる単位で、0 "
-"は聴力のよい若い人の耳がかろうじて聞き取れる大きさです。検査で得たオージオグラムにはこれを選んでください。新しいブロックではこれが使われます。"
+"オージオグラムの数値が何を表すかです。dB HL（聴力レベルのデシベル）はオージオグラムの図で使われる単位で、0 "
+"は聴力のよい若い人の耳がかろうじて聞き取れる大きさです。受け取ったオージオグラムにはこれを選んでください。新しいブロックではこれが使われます。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:240
 msgctxt "@info help page of the Hearing Compensation 64 block"
@@ -14807,12 +14812,12 @@ msgstr ""
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:248
 msgctxt "@info help page of the Hearing Compensation 64 block"
 msgid ""
-"Tick it on a line where the test also found the level at which sound becomes "
-"too loud, and type that level in the box beside it. The fit then puts the "
-"ceiling there 5 dB below it. Where none is given, the fit takes 100 dB HL, a "
-"level most people find uncomfortable."
+"Tick it on a line where the audiogram also gives the level at which sound "
+"becomes too loud, and type that level in the box beside it. The fit then puts"
+" the ceiling there 5 dB below it. Where none is given, the fit takes 100 dB "
+"HL, a level most people find uncomfortable."
 msgstr ""
-"検査で、音がうるさすぎると感じるレベル（不快レベル）も測った行では、これにチェックを入れ、そのレベルを隣の欄に入力してください。すると設定時に、その周波数の上限がそのレベルの"
+"オージオグラムに、音がうるさすぎると感じるレベル（不快レベル）も記されている行では、これにチェックを入れ、そのレベルを隣の欄に入力してください。すると設定時に、その周波数の上限がそのレベルの"
 " 5 dB 下になります。指定がない場合は、ほとんどの人が不快に感じる 100 dB HL が使われます。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:256
@@ -14823,7 +14828,7 @@ msgid ""
 "sets its Soft, Average and Loud gains and its Ceiling, and takes away every "
 "other point. One undo takes it all back."
 msgstr ""
-"公開されている処方式に従って、オージオグラムから点を一度に設定します。オージオグラムにレベルがある周波数ごとに点を置き、その「小さな音」「普通の音」「大きな音」のゲインと「上限」を設定して、ほかの点はすべて取り除きます。「元に戻す」1"
+"公開されている計算式に従って、オージオグラムから点を一度に設定します。オージオグラムにレベルがある周波数ごとに点を置き、その「小さな音」「普通の音」「大きな音」のゲインと「上限」を設定して、ほかの点はすべて取り除きます。「元に戻す」1"
 " 回ですべて元に戻ります。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:257
@@ -14848,7 +14853,7 @@ msgstr ""
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:259
 msgctxt "@info help page of the Hearing Compensation 64 block"
-msgid "Treat the result as a starting point, and adjust by ear."
+msgid "Take the result as a starting point, and adjust by ear."
 msgstr "結果は出発点と考え、耳で聞きながら調整してください。"
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:266

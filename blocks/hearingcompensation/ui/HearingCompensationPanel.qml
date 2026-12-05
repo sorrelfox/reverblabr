@@ -322,7 +322,7 @@ ColumnLayout {
     // --- the audiogram and the ceilings ---
 
     /// The audiogram's frequencies, the block's own (dsp::kAudiogramFrequenciesHz):
-    /// a usual hearing test's, then the four an extended one adds.
+    /// the eleven an audiogram usually shows, then the four an extended one adds.
     readonly property var audiogramHz: [125, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000,
                                         10000, 12500, 14000, 16000]
     /// What may be found at each frequency, in the order the lists offer it.
