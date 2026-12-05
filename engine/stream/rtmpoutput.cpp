@@ -379,16 +379,26 @@ std::expected<std::unique_ptr<RtmpOutput>, StreamError> RtmpOutput::open(const R
     std::unique_ptr<RtmpOutput> made{new RtmpOutput};
     made->d->options = options;
     const std::shared_ptr<std::atomic<bool>> abandoned = made->d->abandoned;
+    s_connecting.fetch_add(1, std::memory_order_acq_rel);
     try {
         std::thread([attempt, headers, target, key, output = std::move(made)]() mutable {
             std::expected<void, StreamError> result = output->d->start(target, key, *headers);
-            const std::lock_guard lock(attempt->mutex);
-            attempt->result = result;
-            attempt->output = std::move(output);
-            attempt->finished = true;
-            attempt->done.notify_all();
+            {
+                const std::lock_guard lock(attempt->mutex);
+                attempt->result = result;
+                attempt->output = std::move(output);
+                attempt->finished = true;
+                attempt->done.notify_all();
+            }
+            // **Everything it holds goes before it says it is done**: left
+            // behind, it is the last owner of the attempt, and the
+            // connection is let go of here.
+            attempt.reset();
+            headers.reset();
+            s_connecting.fetch_sub(1, std::memory_order_acq_rel);
         }).detach();
     } catch (const std::system_error &) {
+        s_connecting.fetch_sub(1, std::memory_order_acq_rel);
         return std::unexpected(StreamError::ConnectFailed);
     }
 
@@ -411,6 +421,11 @@ std::expected<std::unique_ptr<RtmpOutput>, StreamError> RtmpOutput::open(const R
     // From here on the caller's word stops it.
     connected->d->cancel.store(&cancel, std::memory_order_release);
     return connected;
+}
+
+int RtmpOutput::threadsConnecting() noexcept
+{
+    return s_connecting.load(std::memory_order_acquire);
 }
 
 std::expected<void, StreamError> RtmpOutput::writeVideo(AVPacket *packet)

@@ -105,8 +105,16 @@ public:
     /// What has gone to the server, in bytes, headers and all.
     [[nodiscard]] std::uint64_t bytesSent() const noexcept;
 
+    /// How many connecting threads are running in the process now, those
+    /// left behind included, counted by the threads themselves as they
+    /// start and finish: for a test that waits for one left behind to be
+    /// done before the process ends.
+    [[nodiscard]] static int threadsConnecting() noexcept;
+
 private:
     RtmpOutput();
+
+    static inline std::atomic<int> s_connecting{0};
 
     struct Private;
     std::unique_ptr<Private> d;

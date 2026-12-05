@@ -690,6 +690,11 @@ TEST_F(LiveStreamTest, StoppingNeverWaitsForAnRtmpsServerThatSaysNothing)
     live.reset();
     EXPECT_LT(std::chrono::steady_clock::now() - before, 1s);
     ::close(silent);
+    // **The thread left behind is done once the server is gone**, and is
+    // waited for here: ending the process under it would tear TLS down
+    // beneath a handshake that is still unwinding.
+    EXPECT_TRUE(waitFor([] { return RtmpOutput::threadsConnecting() == 0; }))
+        << RtmpOutput::threadsConnecting() << " connecting threads still running after the server went";
 }
 
 // **A new quality keeps the words**: the picture is drawn again at the new
