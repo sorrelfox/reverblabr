@@ -100,6 +100,23 @@ SPDX-License-Identifier: CC0-1.0
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.0.4" date="2026-12-05" type="stable">
+      <description>
+        <p>The audiogram's high frequencies, and sessions at any sample rate:</p>
+        <ul>
+          <li>the audiogram of Hearing Compensation 16 and 64 has lines for 10, 12.5, 14 and 16 kHz, the frequencies an extended audiogram adds above 8 kHz;</li>
+          <li>Fit from Audiogram sets the bands above 8 kHz from them, where it used to carry the level at 8 kHz on;</li>
+          <li>a session plays at the rate the audio system runs at and follows it when it changes, where it used to go silent at any rate but 48 kHz; a Recorder at the session's rate goes on in a new file;</li>
+          <li>a window says so when the background engine still runs an earlier or later version, and how to restart it, where its meters stayed empty;</li>
+          <li>a second jump in Time Shift, or Pause right after Live, made before the engine has answered the first press, is no longer lost;</li>
+          <li>the Level and rhythm detector hears a voice under a steady noise near its level;</li>
+          <li>the Reverblabr appearances keep their own controls when the desktop theme names a control style for every program, as Plasma's Union does;</li>
+          <li>a block's settings no longer freeze the window in a desktop style whose scroll bar takes room beside them;</li>
+          <li>the packages start only the installed plugin and model hosts;</li>
+          <li>the hearing blocks' help pages and the handbook describe the audiogram and the blocks' limits without the words of a medical device.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.3" date="2026-11-12" type="stable">
       <description>
         <p>A package for Fedora 45, and an AppImage:</p>
