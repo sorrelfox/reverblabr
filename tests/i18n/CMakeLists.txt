@@ -91,8 +91,10 @@ set(pseudo_home ${CMAKE_CURRENT_BINARY_DIR}/pseudo-home)
 # **English underneath, whatever the session speaks**: the catalog is the only
 # translation. LANGUAGE and LC_ALL beat LANG, and in a German session Qt would
 # put its own German under the check ("Strg+N"), which reads as untranslated.
+# **Its messages in the test's log**: with no terminal, Qt would send them
+# to the journal, and a failure would come with nothing said.
 set(pseudo_env
-    "QT_QPA_PLATFORM=offscreen;LANG=en_US.UTF-8;LC_ALL=en_US.UTF-8;LANGUAGE=en_US;XDG_DATA_HOME=${pseudo_home}/data;XDG_CONFIG_HOME=${pseudo_home}/config;XDG_STATE_HOME=${pseudo_home}/state;XDG_CACHE_HOME=${pseudo_home}/cache")
+    "QT_FORCE_STDERR_LOGGING=1;QT_QPA_PLATFORM=offscreen;LANG=en_US.UTF-8;LC_ALL=en_US.UTF-8;LANGUAGE=en_US;XDG_DATA_HOME=${pseudo_home}/data;XDG_CONFIG_HOME=${pseudo_home}/config;XDG_STATE_HOME=${pseudo_home}/state;XDG_CACHE_HOME=${pseudo_home}/cache")
 # In the application's own style, and in the desktop's, which it follows by
 # default: they are not the same size, and a word can fit one and not the
 # other.

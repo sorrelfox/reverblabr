@@ -94,6 +94,7 @@ QtObject {
         }
         const current = steps[stepIndex];
         const now = Date.now();
+        Checker.beat(current.label);
         if (!current.done) {
             current.done = true;
             stepStarted = now;

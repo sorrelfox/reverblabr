@@ -35,6 +35,13 @@
 #include <QTemporaryDir>
 #include <QtQml/QQmlExtensionPlugin>
 
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <mutex>
+#include <thread>
+
 Q_IMPORT_QML_PLUGIN(io_github_reverblabrPlugin)
 Q_IMPORT_QML_PLUGIN(ReverblabrPlugin)
 
@@ -95,8 +102,57 @@ public:
         QCoreApplication::exit(code);
     }
 
+    /// The driver is still turning, at the step called \a label: what the
+    /// watchdog waits for.
+    Q_INVOKABLE void beat(const QString &label)
+    {
+        const std::lock_guard lock(m_beatMutex);
+        m_lastBeat = std::chrono::steady_clock::now();
+        if (label != m_step) {
+            m_step = label;
+            m_stepUtf8 = label.toUtf8();
+        }
+    }
+
+    /// **A screen that never finishes laying itself out stops the event
+    /// loop**, and with it the driver's own ten-second limit on each step:
+    /// the run then hung until the test's timeout and said nothing. The
+    /// watchdog says where it stopped and ends the run instead.
+    void startWatchdog(std::chrono::seconds patience)
+    {
+        beat(u"starting"_s);
+        m_watchdog = std::thread([this, patience] {
+            while (!m_stopping.load()) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(250));
+                const std::lock_guard lock(m_beatMutex);
+                if (std::chrono::steady_clock::now() - m_lastBeat > patience) {
+                    std::fprintf(stderr,
+                                 "pseudo check: the window stopped answering for %lld s, at: %s\n",
+                                 static_cast<long long>(patience.count()),
+                                 m_stepUtf8.constData());
+                    std::fflush(stderr);
+                    std::_Exit(4);
+                }
+            }
+        });
+    }
+
+    void stopWatchdog()
+    {
+        m_stopping.store(true);
+        if (m_watchdog.joinable()) {
+            m_watchdog.join();
+        }
+    }
+
 private:
     QString m_out;
+    std::mutex m_beatMutex;
+    std::chrono::steady_clock::time_point m_lastBeat;
+    QString m_step;
+    QByteArray m_stepUtf8;
+    std::atomic<bool> m_stopping{false};
+    std::thread m_watchdog;
 };
 
 } // namespace
@@ -178,7 +234,10 @@ int main(int argc, char *argv[])
     if (engine.rootObjects().isEmpty()) {
         return 1;
     }
-    return app.exec();
+    checker.startWatchdog(std::chrono::seconds(120));
+    const int code = app.exec();
+    checker.stopWatchdog();
+    return code;
 }
 
 #include "pseudocheck.moc"
