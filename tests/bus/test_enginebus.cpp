@@ -47,10 +47,14 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QThread>
+#include <fcntl.h>
 #include <gtest/gtest.h>
 #include <signal.h>
+#include <sys/mman.h>
 #include <unistd.h>
 
+#include <array>
+#include <cstdint>
 #include <functional>
 #include <limits>
 #include <memory>
@@ -905,6 +909,123 @@ TEST_F(EngineBus, AMappingGoesWithItsSessionOrItsDaemonAndComesBackWithTheNext)
     EXPECT_EQ(remote->telemetryOf(sessionId), nullptr);
     EXPECT_EQ(telemetryMappings(), mappings);
     EXPECT_EQ(answers, (std::vector<bool>{true, false, true, false}));
+}
+
+namespace
+{
+
+/// **Telemetry as a daemon of another build shares it**: a header saying
+/// \a version and \a layout, in memory \a bytes long, sealed as the engine
+/// seals its own. -1 when the kernel would not make it. With another
+/// \a magic, memory that is not telemetry at all.
+[[nodiscard]] int anotherBuildsTelemetry(std::uint32_t version,
+                                         std::uint64_t layout,
+                                         std::size_t bytes,
+                                         std::uint32_t magic = core::kTelemetryMagic)
+{
+    const int fd = ::memfd_create("reverblabr-telemetry", MFD_CLOEXEC | MFD_ALLOW_SEALING);
+    if (fd < 0) {
+        return -1;
+    }
+    const struct {
+        std::uint32_t magic;
+        std::uint32_t version;
+        std::uint64_t layout;
+    } header{magic, version, layout};
+    if (::ftruncate(fd, static_cast<off_t>(bytes)) != 0
+        || ::pwrite(fd, &header, sizeof header, 0) != static_cast<ssize_t>(sizeof header)
+        || ::fcntl(fd, F_ADD_SEALS, F_SEAL_SHRINK | F_SEAL_GROW | F_SEAL_SEAL) != 0) {
+        ::close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+} // namespace
+
+TEST_F(EngineBus, AWindowOnADaemonOfAnotherLayoutSaysSoOnceAndShowsNoLevels)
+{
+    // **A daemon still running from before an update** hands the window
+    // memory it cannot read. The meters stay empty either way; what is
+    // checked is that the window is told, so its banner can say why and
+    // what to do, rather than showing empty meters with no word.
+    struct Other {
+        const char *what;
+        std::uint32_t version;
+        std::uint64_t layout;
+        std::size_t bytes;
+    };
+    const std::array<Other, 2> others{{
+        // An earlier build's, as its own build laid it out: version 3,
+        // shorter than this build's region.
+        {"an earlier build", 3, 0x851b0297d732b8d3ULL, 9664},
+        // A later one's, as long as this build's but saying another version.
+        {"a later build", core::kTelemetryVersion + 1, core::telemetryLayout(), sizeof(core::TelemetryRegion)},
+    }};
+    test::RecordingFacade engine;
+    bus::EngineService service(&engine, open(u"service"_s));
+    const Other *handed = &others[0];
+    service.setTelemetry(
+        [&](const QString &) { return anotherBuildsTelemetry(handed->version, handed->layout, handed->bytes); });
+    ASSERT_TRUE(service.publish());
+    for (const Other &other : others) {
+        SCOPED_TRACE(other.what);
+        handed = &other;
+        // A window of its own for each, so each is told for itself.
+        const QString name = QString::fromLatin1(other.what);
+        bus::RemoteEngine *remote = window(name);
+        QSignalSpy errors(remote, &core::EngineFacade::error);
+        QSignalSpy moved(remote, &bus::RemoteEngine::telemetryChanged);
+
+        for (const QString &sessionId : QStringList{name + u" first"_s, name + u" second"_s}) {
+            (void)remote->telemetryOf(sessionId);
+            Q_EMIT engine.sessionOpened(sessionId);
+            ASSERT_TRUE(waitFor([&] { return errors.count() > 0; })) << "the window was never told";
+        }
+        idle(200);
+        ASSERT_EQ(errors.count(), 1) << "said once for the daemon, not once a session";
+        EXPECT_EQ(errors.at(0).at(0).toString(), u"engine.telemetryMismatch"_s);
+        EXPECT_EQ(remote->telemetryOf(name + u" first"_s), nullptr) << "memory of another layout was read";
+        EXPECT_EQ(moved.count(), 0);
+    }
+}
+
+TEST_F(EngineBus, MemoryThatIsNotTelemetryIsNoReasonToRestartTheDaemon)
+{
+    // **Only a daemon of another build is told to be restarted**: a
+    // descriptor that is short and not telemetry at all is refused like
+    // the rest, but restarting the daemon would not help it.
+    test::RecordingFacade engine;
+    bus::EngineService service(&engine, open(u"service"_s));
+    service.setTelemetry([&](const QString &) { return anotherBuildsTelemetry(0, 0, 4096, 0); });
+    ASSERT_TRUE(service.publish());
+    bus::RemoteEngine *remote = window(u"window"_s);
+    QSignalSpy errors(remote, &core::EngineFacade::error);
+
+    (void)remote->telemetryOf(u"open"_s);
+    Q_EMIT engine.sessionOpened(u"open"_s);
+    idle(300);
+    EXPECT_EQ(remote->telemetryOf(u"open"_s), nullptr);
+    EXPECT_EQ(errors.count(), 0);
+}
+
+TEST_F(EngineBus, AWindowOnADaemonOfItsOwnLayoutHasNothingToSay)
+{
+    test::RecordingFacade engine;
+    bus::EngineService service(&engine, open(u"service"_s));
+    core::PublishedSlot published;
+    service.setTelemetry([&](const QString &) { return published.shareReadOnly(); });
+    ASSERT_TRUE(service.publish());
+    bus::RemoteEngine *remote = window(u"window"_s);
+    QSignalSpy errors(remote, &core::EngineFacade::error);
+    QSignalSpy moved(remote, &bus::RemoteEngine::telemetryChanged);
+
+    (void)remote->telemetryOf(u"open"_s);
+    Q_EMIT engine.sessionOpened(u"open"_s);
+    ASSERT_TRUE(waitFor([&] { return moved.count() > 0; })) << "the memory was never mapped";
+    EXPECT_NE(remote->telemetryOf(u"open"_s), nullptr);
+    idle(100);
+    EXPECT_EQ(errors.count(), 0);
 }
 
 namespace

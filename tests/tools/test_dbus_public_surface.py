@@ -47,6 +47,9 @@ WINDOW_ONLY = {
     # The engine in reverblabrd could not be reached: by definition,
     # not something reverblabrd says.
     "engine.daemonUnreachable",
+    # The background engine's telemetry is of another layout than the
+    # window's: the window finds that out, the engine never knows.
+    "engine.telemetryMismatch",
 }
 
 PIN_HEADER = """\

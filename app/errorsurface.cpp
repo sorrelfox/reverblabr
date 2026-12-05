@@ -48,11 +48,16 @@ constexpr QLatin1StringView kSessionArgument{"session"};
     return code == "session.notFound"_L1 || code == "session.corruptFile"_L1;
 }
 
+/// The background engine's telemetry is of another layout than this
+/// window's (ADR-0018): one still running from before an update.
+constexpr QLatin1StringView kTelemetryMismatch{"engine.telemetryMismatch"};
+
 /// **About the window, not about any session**: which engine it runs
-/// on. It stays whichever session is in front, until it is put away.
+/// on, and whether it can read that engine's levels. It stays whichever
+/// session is in front, until it is put away.
 [[nodiscard]] bool isAboutTheWindow(const QString &code)
 {
-    return code == "engine.daemonUnreachable"_L1;
+    return code == "engine.daemonUnreachable"_L1 || code == kTelemetryMismatch;
 }
 
 /// **The Virtual Devices window's own answers**. A device that could
@@ -112,6 +117,17 @@ ErrorSurface::ErrorSurface(QObject *parent)
     if (const auto [code, argsJson] = AppShell::startupNotice(); !code.isEmpty()) {
         report(code, argsJson);
     }
+    // **Levels that can be read again end the mismatch**: the background
+    // engine was restarted, and the one that has the name now is of this
+    // window's layout.
+    connect(TelemetryNotice::instance(), &TelemetryNotice::moved, this, [this](const QString &sessionId) {
+        if (d->code == kTelemetryMismatch && AppShell::telemetryOf(sessionId) != nullptr) {
+            d->code.clear();
+            d->message.clear();
+            d->dismissed = false;
+            Q_EMIT changed();
+        }
+    });
 }
 
 ErrorSurface::~ErrorSurface() = default;

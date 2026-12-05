@@ -105,6 +105,12 @@ constexpr std::array kMessages{
             kli18nc("@info %1 is why",
                     "Reverblabr's background engine couldn't be started: %1. The engine runs in this window "
                     "instead, so its sessions stop when the window closes.")},
+    Message{"engine.telemetryMismatch",
+            kli18nc("@info",
+                    "Reverblabr's background engine is still running an earlier or later version than this window, "
+                    "so the meters show no levels. Stop its sessions and quit Reverblabr from the tray icon's menu: "
+                    "the engine then exits within a minute, and the next start runs this version. Installed from a "
+                    "package, “systemctl --user restart reverblabrd” restarts it at once, and stops its sessions.")},
     Message{"timer.notFound",
             kli18nc("@info %1 is a timer's identifier",
                     "There's no timer %1 any more: it was deleted, or its session was. Nothing was started.")},

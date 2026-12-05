@@ -53,6 +53,7 @@ enum class ErrorCode {
     TimerLate,
     BroadcastPasswordNotSaved,
     BroadcastFailed,
+    TelemetryMismatch,
     Count, ///< Not an error; the number of codes.
 };
 
@@ -184,6 +185,11 @@ inline constexpr std::array kErrorCodes{
     // each time it stops; it tries again when its settings or its password
     // change.
     ErrorCodeInfo{ErrorCode::BroadcastFailed, "broadcast.failed", {"station", "reason"}},
+    // **Reported by the window, not by an engine**: the background engine
+    // handed this window telemetry of another layout (ADR-0018), as one still
+    // running from before an update does, so the window shows no levels.
+    // Restarting the background engine is what brings them back.
+    ErrorCodeInfo{ErrorCode::TelemetryMismatch, "engine.telemetryMismatch", {}},
 };
 
 static_assert(kErrorCodes.size() == static_cast<std::size_t>(ErrorCode::Count),

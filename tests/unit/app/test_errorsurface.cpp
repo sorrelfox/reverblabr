@@ -284,6 +284,76 @@ TEST(ErrorSurfaceTest, AWindowRunningItsOwnEngineSaysWhyAndKeepsSayingItWhicheve
     EXPECT_FALSE(surface.isVisible());
 }
 
+TEST(ErrorSurfaceTest, ABackgroundEngineOfAnotherLayoutIsSaidWithWhatToDoUntilItsLevelsCanBeRead)
+{
+    // The background engine handed telemetry this window cannot read: one
+    // still running from before an update. The meters stay empty, and the
+    // banner says why and how to restart it.
+    core::MockEngine engine;
+    const QString first = openSession(engine);
+    const core::TelemetrySlot *readable = nullptr;
+    ui::AppShell::setEngine(nullptr, [&](const QString &) { return readable; });
+    struct Forget {
+        ~Forget()
+        {
+            ui::AppShell::setEngine(nullptr);
+        }
+    } forget;
+    ui::ErrorSurface surface;
+    surface.attach(&engine);
+    surface.setSessionId(first);
+
+    engine.reportError(u"engine.telemetryMismatch"_s, u"{}"_s);
+    ASSERT_TRUE(surface.isVisible());
+    EXPECT_EQ(surface.code(), u"engine.telemetryMismatch"_s);
+    // What works for every install (a Flatpak or an AppImage has no
+    // service to restart), and the quicker way for a package.
+    EXPECT_TRUE(surface.message().contains(u"tray icon's menu"_s)) << surface.message().toStdString();
+    EXPECT_TRUE(surface.message().contains(u"systemctl --user restart reverblabrd"_s))
+        << surface.message().toStdString();
+
+    surface.setSessionId(openSession(engine));
+    EXPECT_TRUE(surface.isVisible()) << "the notice went with the session that came to the front";
+
+    // Nothing to read yet: still said.
+    ui::AppShell::telemetryMoved(first);
+    EXPECT_TRUE(surface.isVisible());
+    // A restarted engine of this window's layout: its levels are read, and
+    // the notice has nothing left to say.
+    QSignalSpy changes(&surface, &ui::ErrorSurface::changed);
+    readable = engine.telemetryOf(first);
+    ASSERT_NE(readable, nullptr);
+    ui::AppShell::telemetryMoved(first);
+    EXPECT_FALSE(surface.isVisible());
+    EXPECT_TRUE(surface.code().isEmpty());
+    EXPECT_GE(changes.count(), 1);
+}
+
+TEST(ErrorSurfaceTest, LevelsThatCanBeReadSayNothing)
+{
+    core::MockEngine engine;
+    const QString sessionId = openSession(engine);
+    ui::AppShell::setEngine(nullptr, [&](const QString &id) { return engine.telemetryOf(id); });
+    struct Forget {
+        ~Forget()
+        {
+            ui::AppShell::setEngine(nullptr);
+        }
+    } forget;
+    ui::ErrorSurface surface;
+    surface.attach(&engine);
+    surface.setSessionId(sessionId);
+
+    ui::AppShell::telemetryMoved(sessionId);
+    EXPECT_FALSE(surface.isVisible());
+
+    // And another failure is not taken back by levels arriving.
+    engine.reportError(u"graph.cycle"_s, u"{}"_s);
+    ui::AppShell::telemetryMoved(sessionId);
+    EXPECT_TRUE(surface.isVisible());
+    EXPECT_EQ(surface.code(), u"graph.cycle"_s);
+}
+
 TEST(ErrorSurfaceTest, AWindowOnTheEngineItWasMeantToHaveHasNothingToSayAtStart)
 {
     ui::AppShell::setStartupNotice({});

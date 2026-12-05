@@ -44,11 +44,21 @@ std::expected<SharedTelemetry, SharedTelemetryError> SharedTelemetry::create()
 std::expected<SharedTelemetry, SharedTelemetryError> SharedTelemetry::map(int fd)
 {
     struct stat info{};
-    if (fd < 0 || ::fstat(fd, &info) != 0 || static_cast<std::size_t>(info.st_size) < sizeof(TelemetryRegion)) {
+    if (fd < 0 || ::fstat(fd, &info) != 0) {
         if (fd >= 0) {
             ::close(fd);
         }
         return std::unexpected(SharedTelemetryError::NotMapped);
+    }
+    if (static_cast<std::size_t>(info.st_size) < sizeof(TelemetryRegion)) {
+        // **Telemetry, but shorter than this build's**: an engine of an
+        // earlier layout wrote it, and its magic says so. Read with pread,
+        // not mapped, so that a file cut short under it is no SIGBUS.
+        std::uint32_t magic = 0;
+        const bool telemetry =
+            ::pread(fd, &magic, sizeof magic, 0) == static_cast<ssize_t>(sizeof magic) && magic == kTelemetryMagic;
+        ::close(fd);
+        return std::unexpected(telemetry ? SharedTelemetryError::WrongLayout : SharedTelemetryError::NotMapped);
     }
     const int seals = ::fcntl(fd, F_GET_SEALS);
     if (seals < 0 || (seals & F_SEAL_SHRINK) == 0) {

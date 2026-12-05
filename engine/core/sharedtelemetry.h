@@ -97,7 +97,7 @@ enum class SharedTelemetryError : std::uint8_t {
     NotCreated, ///< memfd_create, ftruncate, the seals or mmap refused.
     NotMapped, ///< The descriptor could not be mapped.
     NotSealed, ///< Its size could still change under the reader.
-    WrongLayout, ///< The memory does not hold a TelemetryRegion of this build's layout.
+    WrongLayout, ///< It is telemetry, but not a TelemetryRegion of this build's layout.
 };
 
 /// A TelemetryRegion in a memfd: the engine's, which it writes, or a

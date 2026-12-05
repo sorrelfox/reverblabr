@@ -8,6 +8,7 @@
 #include "bus/remoteengine.h"
 
 #include "bus/enginebus.h"
+#include "core/errorcodes.h"
 #include "core/sharedtelemetry.h"
 
 #include <QDBusConnectionInterface>
@@ -24,6 +25,7 @@
 
 #include <map>
 #include <optional>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -109,6 +111,9 @@ public:
     };
     std::map<QString, Telemetry> telemetry;
     quint64 shares = 0;
+    /// The daemon that has the name has been found to publish telemetry of
+    /// another layout, and the window has been told: once a daemon.
+    bool mismatchSaid = false;
 
     /// Asks the daemon for \a sessionId's memory, if somebody wants it,
     /// this window has the session open and nothing is mapped or asked yet.
@@ -152,11 +157,26 @@ public:
                                  qCWarning(lcRemoteEngine)
                                      << "the telemetry of" << sessionId << "is not memory this build can read";
                                  still->second.refused = true;
+                                 sayMismatch(mapped.error());
                                  return;
                              }
                              still->second.mapping.emplace(std::move(*mapped));
                              Q_EMIT q->telemetryChanged(sessionId);
                          });
+    }
+
+    /// **Said, not only logged**: the meters stay empty, and the daemon
+    /// still running is another build, which a restart replaces. Only memory
+    /// that says it is telemetry of another version or layout is that; a
+    /// descriptor that could not be read at all is not a reason to restart
+    /// anything. Once a daemon.
+    void sayMismatch(core::SharedTelemetryError why)
+    {
+        if (why != core::SharedTelemetryError::WrongLayout || std::exchange(mismatchSaid, true)) {
+            return;
+        }
+        const std::string_view code = core::errorCodeName(core::ErrorCode::TelemetryMismatch);
+        Q_EMIT q->error(QString::fromLatin1(code.data(), static_cast<qsizetype>(code.size())), u"{}"_s);
     }
 
     /// **A daemon's memory is not the next one's**: every mapping goes, and
@@ -338,6 +358,7 @@ RemoteEngine::RemoteEngine(const QDBusConnection &connection, QObject *parent)
                 const bool again = d->everConnected;
                 // The name can pass straight from one daemon to the next.
                 d->dropAllTelemetry();
+                d->mismatchSaid = false;
                 d->connected = true;
                 d->everConnected = true;
                 d->revive.stop();

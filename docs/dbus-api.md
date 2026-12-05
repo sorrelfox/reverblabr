@@ -245,6 +245,8 @@ Each is the `code` of an `Error` signal. Its arguments arrive by name in `argsJs
 
 `engine.daemonUnreachable`, which the window shows when it cannot reach `reverblabrd`, is the window's own and never sent on the bus: a client that cannot reach the engine hears it from D-Bus itself, as above.
 
+`engine.telemetryMismatch`, which the window shows when `reverblabrd` hands it telemetry of another layout than its own (a daemon still running from before an update), is the window's own too.
+
 | Code | Arguments | Means |
 |---|---|---|
 | `block.unknownType` | type | a session has a block type this build does not know; the block is kept |

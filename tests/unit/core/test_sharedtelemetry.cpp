@@ -230,9 +230,10 @@ TEST(SharedTelemetry, AnEarlierLayoutsMemoryIsNotRead)
     for (const Earlier &layout : earlier) {
         region->version = layout.version;
         region->layout = layout.layout;
-        // Its own size, where that is shorter than this build's.
+        // Its own size, where that is shorter than this build's: not
+        // mapped, and still known for telemetry of another layout.
         if (layout.bytes < sizeof(TelemetryRegion)) {
-            EXPECT_EQ(refusal(layout.bytes), SharedTelemetryError::NotMapped) << "version " << layout.version;
+            EXPECT_EQ(refusal(layout.bytes), SharedTelemetryError::WrongLayout) << "version " << layout.version;
         }
         // And its header in memory of this build's size: the header is
         // what says no.
@@ -259,9 +260,16 @@ TEST(SharedTelemetry, MemoryThatCouldShrinkOrIsShortIsNotRead)
     ASSERT_FALSE(unsealed.has_value());
     EXPECT_EQ(unsealed.error(), SharedTelemetryError::NotSealed);
 
+    // Short telemetry is another layout's; short memory that is not
+    // telemetry at all could not be mapped, and says nothing more.
     const auto shorter = SharedTelemetry::map(memoryHolding(*region, 64));
     ASSERT_FALSE(shorter.has_value());
-    EXPECT_EQ(shorter.error(), SharedTelemetryError::NotMapped);
+    EXPECT_EQ(shorter.error(), SharedTelemetryError::WrongLayout);
+    region->magic = 0;
+    const auto shortOther = SharedTelemetry::map(memoryHolding(*region, 64));
+    ASSERT_FALSE(shortOther.has_value());
+    EXPECT_EQ(shortOther.error(), SharedTelemetryError::NotMapped);
+    region->magic = kTelemetryMagic;
 
     const auto nothing = SharedTelemetry::map(-1);
     ASSERT_FALSE(nothing.has_value());
