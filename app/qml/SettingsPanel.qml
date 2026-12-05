@@ -10,6 +10,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
 import org.kde.kirigami.primitives as Primitives
 import org.kde.ki18n
@@ -508,6 +509,61 @@ Primitives.ShadowedRectangle {
             Layout.minimumWidth: 0
             Layout.preferredWidth: 0
             contentWidth: availableWidth
+
+            // **A scroll bar that keeps coming and going holds the rows at
+            // the narrower width.** In a desktop style whose bar sits beside
+            // the rows rather than over them, the bar makes the rows
+            // narrower; a panel whose height follows its width (the VU
+            // dials, the multiband plot, wrapped words) is then a little
+            // shorter, fits, loses the bar, grows wider and taller and needs
+            // it again. Layout chased that round without end inside one
+            // frame, and the window stopped answering. So when the bar has
+            // come three times in a second, the rows keep to the narrowest
+            // width they had, and fit or scroll, and stay so, until another
+            // block is shown or the view itself is resized: at a new width
+            // the rows take it again. A bar that comes once, as a panel
+            // settles, changes nothing.
+            readonly property T.ScrollBar verticalBar: QQC2.ScrollBar.vertical
+            property real heldWidth: -1
+            property var barCameAt: []
+            property real narrowestWidth: Infinity
+
+            Connections {
+                target: bodyView.verticalBar
+
+                function onVisibleChanged() {
+                    if (bodyView.heldWidth >= 0) {
+                        return;
+                    }
+                    bodyView.narrowestWidth = Math.min(bodyView.narrowestWidth, bodyView.availableWidth);
+                    if (!bodyView.verticalBar.visible) {
+                        return;
+                    }
+                    const now = Date.now();
+                    const recent = bodyView.barCameAt.filter(at => now - at < 1000);
+                    recent.push(now);
+                    bodyView.barCameAt = recent;
+                    if (recent.length >= 3) {
+                        bodyView.heldWidth = bodyView.narrowestWidth;
+                    }
+                }
+            }
+
+            function releaseWidth() {
+                bodyView.heldWidth = -1;
+                bodyView.barCameAt = [];
+                bodyView.narrowestWidth = Infinity;
+            }
+
+            onWidthChanged: bodyView.releaseWidth()
+
+            Connections {
+                target: panel
+
+                function onBlockIdChanged() {
+                    bodyView.releaseWidth();
+                }
+            }
             // **And the panel inside says how tall**, every time: left to
             // work it out, the view kept the tallest panel it had shown, so
             // a Peak/RMS panel's height went on being scrolled through
@@ -543,7 +599,7 @@ Primitives.ShadowedRectangle {
                 readonly property real inset: AppMetrics.followsSystem ? 0 : AppMetrics.panelSidePadding
 
                 x: body.inset
-                width: parent.width - body.inset * 2
+                width: (bodyView.heldWidth >= 0 ? Math.min(parent.width, bodyView.heldWidth) : parent.width) - body.inset * 2
                 // **A block with no panel of its own is not a lesser
                 // block.** The generic panel is generated from what it says
                 // about itself, which for most blocks is the right panel.
