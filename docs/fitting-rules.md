@@ -13,7 +13,7 @@ Reverblabr shapes sound for listening. It is not a medical device and measures n
 
 A block keeps one ear's audiogram among its own parameters, so each ear's block has its own.
 
-- **Fifteen points:** 125, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000 and 8000 Hz, which a hearing test usually checks, and 10000, 12500, 14000 and 16000 Hz, which an extended high-frequency test adds. Any of them may be left out. 16 kHz is where the blocks' filterbank ends.
+- **Fifteen points:** 125, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000 and 8000 Hz, which an audiogram usually shows, and 10000, 12500, 14000 and 16000 Hz, which an extended high-frequency audiogram adds. Any of them may be left out. 16 kHz is where the blocks' filterbank ends.
 - **At each point:**
   - whether anything was measured: nothing, heard, or no response (nothing heard even at the loudest level tried);
   - the quietest level heard, or for no response the loudest level tried;

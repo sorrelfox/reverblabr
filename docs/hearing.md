@@ -9,7 +9,7 @@ The blocks in the **Hearing** group of the library shape sound one ear at a time
 
 Please keep two things in mind:
 
-- **Reverblabr is not a medical device.** It shapes sound for listening and measures nothing about anybody's health. It doesn't replace an audiologist, or earpieces that shape the sound themselves. If your hearing has changed, see a doctor.
+- **Reverblabr is not a medical device.** It shapes sound for listening comfort and measures nothing about anybody's health. It doesn't replace professional care. If your hearing has changed, see a doctor.
 - **Be careful with loud sound.** These blocks can add a lot of gain. Start with the volume low, especially with headphones, raise it slowly, and leave the **Output ceiling** in place.
 
 ## Before you add a Hearing block
@@ -67,11 +67,11 @@ Commands and D-Bus meet the same ranges and no dialog: a script is a deliberate 
 
 ## From an audiogram
 
-If you have an audiogram (the chart from a hearing test), you don't have to set the bands by hand. Open **Audiogram**, enter the quietest level heard at each frequency, and, if you know them, the levels where sound becomes too loud. It has the frequencies a hearing test usually checks, from 125 Hz to 8 kHz, and the four an extended test adds above them: 10, 12.5, 14 and 16 kHz. Leave out any your audiogram doesn't have. Then press **Fit from Audiogram**. All bands are set in one step, and one undo takes it back. No band gets more than **Most gain**, nor more than 50 dB however high Most gain is.
+If you have an audiogram (a chart of the quietest level each ear hears at each frequency), you don't have to set the bands by hand. Open **Audiogram**, enter the quietest level heard at each frequency, and, if you know them, the levels where sound becomes too loud. It has the frequencies an audiogram usually shows, from 125 Hz to 8 kHz, and the four an extended one adds above them: 10, 12.5, 14 and 16 kHz. Leave out any your audiogram doesn't have. Then press **Fit from Audiogram**. All bands are set in one step, and one undo takes it back. No band gets more than **Most gain**, nor more than 50 dB however high Most gain is.
 
 A band where more gain is unlikely to help is marked. Often a better idea there is to move that sound somewhere the ear hears it, with [Frequency Lowering](#frequency-lowering).
 
-The fit follows published fitting rules, not something I made up. [From an audiogram to band settings](fitting-rules.md) explains how it works and where the numbers come from. Treat the result as a starting point and adjust by ear.
+The fit follows published fitting rules, not something I made up. [From an audiogram to band settings](fitting-rules.md) explains how it works and where the numbers come from. Take the result as a starting point and adjust by ear.
 
 ## Hearing Compensation 64
 

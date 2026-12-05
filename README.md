@@ -128,7 +128,7 @@ The devices stay until you delete them, whether Reverblabr is running or not. [V
 
 People who want to manage the sound from several devices or applications, and do more with it than the desktop's volume sliders allow. Musicians, for example, or anyone who records or streams.
 
-I also want Reverblabr to help people with partial hearing loss, for example people who can't hear certain frequencies, or whose two ears hear differently. The blocks in the Hearing group shape the sound for each ear separately, can be set up from an audiogram, and can move sound from a range you don't hear into one you do. [Hearing](docs/hearing.md) describes them. Reverblabr isn't a medical device and doesn't replace a hearing aid, but I hope it can make everyday listening easier.
+I also want Reverblabr to help people with partial hearing loss, for example people who can't hear certain frequencies, or whose two ears hear differently. The blocks in the Hearing group shape the sound for each ear separately, can be set up from an audiogram, and can move sound from a range you don't hear into one you do. [Hearing](docs/hearing.md) describes them. Reverblabr isn't a medical device and doesn't replace professional care, but I hope it can make everyday listening easier.
 
 ![The Hearing Compensation 16 card for the left ear: a gain curve over sixteen bands that rises towards the high frequencies, from its Gentle slope preset.](docs/images/hearing-compensation.png)
 
