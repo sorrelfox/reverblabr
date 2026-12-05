@@ -182,6 +182,21 @@ public:
     /// One parameter's value, or an invalid variant when the session does
     /// not mention it.
     [[nodiscard]] Q_INVOKABLE QVariant param(const QString &blockId, const QString &paramId) const;
+    /// The next value of a **count**, a parameter whose every new value is
+    /// a press (Denoise's Learn, Time Shift's Jump): one more than both what
+    /// the session holds and what this window last sent for it. **Not the
+    /// session's alone**: the engine in reverblabrd answers an edit over the
+    /// bus, after setParams() has returned, so a second press before the
+    /// answer counted from the same number, sent the same count again, and
+    /// the block, which acts on a change, did nothing.
+    [[nodiscard]] Q_INVOKABLE int nextCount(const QString &blockId, const QString &paramId) const;
+    /// What this window last sent for \a paramId of \a blockId, by
+    /// setParam() or setParams(), and how long ago: `{value, ago}`, ago in
+    /// seconds; empty when nothing was sent in this session, and without
+    /// `ago` once an undo or a redo was asked for after it. **What was
+    /// asked, not what is**: the session says that once the engine answers,
+    /// and a press that builds on the last one reads this meanwhile.
+    [[nodiscard]] Q_INVOKABLE QVariantMap lastSent(const QString &blockId, const QString &paramId) const;
 
     /// Sets a parameter. \a live is true while a control is being dragged:
     /// such values are coalesced and sent at kLiveIntervalMs, and the last

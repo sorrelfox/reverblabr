@@ -1559,6 +1559,13 @@ void MockEngine::setParam(const QString &sessionId,
                           const QString &paramId,
                           const QString &valueJson)
 {
+    if (d->answersLater) {
+        QTimer::singleShot(0, this, [this, sessionId, blockId, paramId, valueJson] {
+            const QScopedValueRollback<bool> now(d->answersLater, false);
+            setParam(sessionId, blockId, paramId, valueJson);
+        });
+        return;
+    }
     Private::Open *session = d->require(sessionId);
     if (session == nullptr) {
         return;

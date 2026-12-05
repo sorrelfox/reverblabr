@@ -250,6 +250,8 @@ public:
     /// applyEdit() returns. An interface that reads the session straight
     /// after sending an edit works against the mock and the in-process
     /// engine and not against the daemon; this is how a test finds out.
+    /// setParam() waits the same way, so that what a running block says
+    /// comes as late after a knob or a press as it does from the daemon.
     Q_INVOKABLE void setAnswersLater(bool later);
 
     /// How many rescans were asked for, and whether the last one retried

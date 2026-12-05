@@ -67,6 +67,8 @@ TestCase {
     }
 
     function cleanup() {
+        TestEngine.setAnswersLater(false);
+        wait(0);
         TestEngine.clearFakeLevels(testCase.sessionId);
         TestEngine.stop(testCase.sessionId);
         Meters.watch("");
@@ -146,6 +148,47 @@ TestCase {
         verify(SessionModel.param("dn", "profile") === "", "the saved noise is still there");
         compare(SessionModel.param("dn", "forget"), 1);
         tryCompare(panel.stateLabel, "text", "Inactive");
+    }
+
+    // **Two presses before the engine answers are two presses.** The engine
+    // in reverblabrd hears a press over the bus, after the window has gone
+    // on; the block acts on a new count, so a second press that counted
+    // from the same number would be a press it never heard.
+    function test_twoPressesBeforeTheAnswerAreTwo() {
+        const panel = testCase.panelFor();
+        testCase.run();
+        tryVerify(() => panel.actionButton.enabled, 1000, "Learn could not be pressed while running");
+        TestEngine.setAnswersLater(true);
+        panel.reading.learn();
+        panel.reading.learn();
+        panel.reading.forget();
+        panel.reading.forget();
+        compare(panel.stateLabel.text, "Inactive", "the engine answered before the test could press again");
+        wait(50);
+        TestEngine.resynchronise(testCase.sessionId);
+        compare(SessionModel.param("dn", "learn"), 2, "the engine did not hear both Learn presses");
+        compare(SessionModel.param("dn", "forget"), 2, "the engine did not hear both Forget presses");
+    }
+
+    // **A press counts past every one sent, not only past the session.** A
+    // snapshot of the session can arrive from before the engine heard a
+    // press (the window asked for it, and the bus keeps the order); the
+    // next press counted from it sent the count the block had already
+    // acted on, and was lost.
+    function test_aPressAfterAnOlderSnapshotStillCounts() {
+        const panel = testCase.panelFor();
+        testCase.run();
+        tryVerify(() => panel.actionButton.enabled, 1000, "Learn could not be pressed while running");
+        TestEngine.setAnswersLater(true);
+        panel.actionButton.clicked();
+        compare(SessionModel.param("dn", "learn"), 1);
+        // The engine has not heard the press yet, so its snapshot says 0.
+        TestEngine.resynchronise(testCase.sessionId);
+        compare(SessionModel.param("dn", "learn"), 0, "the snapshot came from after the press");
+        panel.reading.learn();
+        wait(50);
+        TestEngine.resynchronise(testCase.sessionId);
+        compare(SessionModel.param("dn", "learn"), 2, "the second press repeated the first one's count");
     }
 
     function test_theSlidersWriteTheirDecibels() {

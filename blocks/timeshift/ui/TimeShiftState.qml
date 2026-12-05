@@ -20,6 +20,16 @@ import org.kde.ki18n
 // live to go, then a new count, which is what the block acts on. Forward
 // and back are worked out from where the head is now; forward past live is
 // live.
+//
+// **A press counts from the one before it, answered or not.** The engine
+// in reverblabrd answers an edit over the bus, and the block says where
+// its head went a frame or more later, so a second Back 10 s pressed
+// before then read the same count and the same position as the first: it
+// sent the same jump again, and the block, which acts on a new count, did
+// nothing. So the count is one past every one sent (SessionModel::
+// nextCount), and for a moment after a jump was asked, where the head is
+// going is where it was sent rather than where it was last seen; the same
+// for pausing after Live.
 QtObject {
     id: reading
 
@@ -43,6 +53,12 @@ QtObject {
     readonly property real offset: reading.live ? reading.values[reading.offsetValue] : 0
     readonly property real available: reading.live ? reading.values[reading.availableValue] : 0
     readonly property bool atLive: reading.offset < 0.05
+    /// How long, in seconds, what was last sent is taken as where the head
+    /// is going, rather than what the block last said: well past the time
+    /// the engine and the block take to answer, even for a jump that waits
+    /// for the disk, and short enough that a change made somewhere else (the
+    /// panel widget, a shortcut) is soon believed.
+    readonly property real settleSeconds: 2
 
     /// Where the head is in a word: "Paused", "Live" or "−30 s".
     readonly property string headline: reading.paused
@@ -70,25 +86,62 @@ QtObject {
                            rest < 10 ? "0" + rest : String(rest));
     }
 
+    /// What was sent for \a paramId within settleSeconds, or undefined.
+    function justSent(paramId: string): var {
+        const sent = SessionModel.lastSent(reading.blockId, paramId);
+        return sent.ago !== undefined && sent.ago < reading.settleSeconds ? sent : undefined;
+    }
+
+    /// Whether the head is paused, or about to be: what was just sent, if
+    /// anything was.
+    function pausedNow(): bool {
+        const sent = reading.justSent("paused");
+        return sent !== undefined ? Boolean(sent.value) : reading.paused;
+    }
+
+    /// Seconds behind live that the head is, or is on its way to: where a
+    /// jump just sent put it, and as much further as live has moved on
+    /// since while paused; otherwise where the block says it is.
+    function headingTo(): real {
+        const sent = reading.justSent("target");
+        if (sent === undefined) {
+            return reading.offset;
+        }
+        // **Only the paused part of the time since.** A pause or a play
+        // sent after the jump splits it: paused since that press, or
+        // paused from the jump until it.
+        const toggle = reading.justSent("paused");
+        const later = toggle !== undefined && toggle.ago < sent.ago;
+        const pausedFor = later ? (Boolean(toggle.value) ? toggle.ago : sent.ago - toggle.ago)
+                                : (reading.pausedNow() ? sent.ago : 0);
+        return Math.min(reading.available, Number(sent.value) + pausedFor);
+    }
+
     /// Sends the head to \a seconds behind live, within what is kept.
     function jumpTo(seconds: real) {
         const target = Math.max(0, Math.min(reading.available, seconds));
-        SessionModel.setParams(reading.blockId, [["target", target], ["jump", (reading.params.jump ?? 0) + 1]]);
+        SessionModel.setParams(reading.blockId, [["target", target],
+                                                 ["jump", SessionModel.nextCount(reading.blockId, "jump")]]);
     }
 
     /// Moves the head \a seconds later (forward) or earlier (a negative
-    /// number, back) than it is now.
+    /// number, back) than it is now, or than a jump just sent put it.
     function jumpBy(seconds: real) {
-        reading.jumpTo(reading.offset - seconds);
+        reading.jumpTo(reading.headingTo() - seconds);
     }
 
+    /// Pauses or plays. **An edit, as a jump is**, not a plain setting:
+    /// Live sends Paused in an edit, and an edit's answer arriving after a
+    /// plain setting sent later put the earlier value back in the window,
+    /// so Pause pressed straight after Live paused the block and the window
+    /// said it was playing.
     function togglePause() {
-        SessionModel.setParam(reading.blockId, "paused", !reading.paused);
+        SessionModel.setParams(reading.blockId, [["paused", !reading.pausedNow()]]);
     }
 
     /// Back to live, and playing.
     function goLive() {
         SessionModel.setParams(reading.blockId, [["paused", false], ["target", 0],
-                                                 ["jump", (reading.params.jump ?? 0) + 1]]);
+                                                 ["jump", SessionModel.nextCount(reading.blockId, "jump")]]);
     }
 }

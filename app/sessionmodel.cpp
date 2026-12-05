@@ -131,6 +131,32 @@ public:
     std::map<std::pair<QString, QString>, QVariant> pending;
     QTimer live;
 
+    /// What was last sent for each parameter, and when (clock): nextCount()
+    /// and lastSent() read it, while the engine has not answered yet.
+    struct Sent {
+        QVariant value;
+        /// When, or nothing once an undo or a redo has been asked for since:
+        /// what the session says then is the newer word.
+        std::optional<std::int64_t> at;
+    };
+    std::map<std::pair<QString, QString>, Sent> lastSent;
+
+    void noteSent(const QString &blockId, const QString &paramId, const QVariant &value)
+    {
+        lastSent.insert_or_assign({blockId, paramId}, Sent{value, clock.elapsed()});
+    }
+
+    /// **An undo or a redo overtakes what was sent before it.** The value
+    /// is kept, so that a count still goes past it, but it is no longer
+    /// where anything is going: Pause pressed just after an undo of Pause
+    /// would otherwise read the press that was undone and send it again.
+    void settleSent()
+    {
+        for (auto &[key, sent] : lastSent) {
+            sent.at.reset();
+        }
+    }
+
     /// A drag still under way, by block and parameter: the button went down
     /// and has not come up. What it last sent, when, and when the hand last
     /// moved.
@@ -170,6 +196,7 @@ public:
         const QVariant value = unwrapped(raw);
         ++sent;
         facade->setParam(sessionId, blockId, paramId, asParamJson(value));
+        noteSent(blockId, paramId, value);
         if (const auto found = held.find({blockId, paramId}); found != held.end()) {
             found->second.value = value;
             found->second.sentAt = clock.elapsed();
@@ -491,6 +518,7 @@ void SessionModel::setSessionId(const QString &sessionId)
     }
     d->live.stop();
     d->pending.clear();
+    d->lastSent.clear();
     d->letGo();
     d->sessionId = sessionId;
     d->session = {};
@@ -614,6 +642,7 @@ void SessionModel::undo()
     d->flush();
     // Nor may a held drag be sent again after it, for the same reason.
     d->letGo();
+    d->settleSent();
     d->facade->undo(d->sessionId);
 }
 
@@ -625,6 +654,7 @@ void SessionModel::redo()
     d->live.stop();
     d->flush();
     d->letGo();
+    d->settleSent();
     d->facade->redo(d->sessionId);
 }
 
@@ -731,6 +761,28 @@ QVariant SessionModel::param(const QString &blockId, const QString &paramId) con
     return all.contains(paramId) ? all.value(paramId) : QVariant{};
 }
 
+int SessionModel::nextCount(const QString &blockId, const QString &paramId) const
+{
+    qint64 latest = param(blockId, paramId).toLongLong();
+    if (const auto found = d->lastSent.find({blockId, paramId}); found != d->lastSent.end()) {
+        latest = std::max(latest, found->second.value.toLongLong());
+    }
+    return static_cast<int>(latest + 1);
+}
+
+QVariantMap SessionModel::lastSent(const QString &blockId, const QString &paramId) const
+{
+    const auto found = d->lastSent.find({blockId, paramId});
+    if (found == d->lastSent.end()) {
+        return {};
+    }
+    if (!found->second.at) {
+        return {{u"value"_s, found->second.value}};
+    }
+    return {{u"value"_s, found->second.value},
+            {u"ago"_s, static_cast<double>(d->clock.elapsed() - *found->second.at) / 1000.0}};
+}
+
 void SessionModel::setParam(const QString &blockId, const QString &paramId, const QVariant &value, bool live)
 {
     if (!live) {
@@ -796,6 +848,13 @@ void SessionModel::setParams(const QString &blockId, const QVariantList &changes
         d->held.erase({blockId, paramId});
         commands.push_back(core::SetParam{blockId, paramId, QJsonValue::fromVariant(unwrapped(pair.at(1)))});
     }
+    if (!d->facade || d->sessionId.isEmpty()) {
+        return;
+    }
+    for (const core::EditCommand &command : commands) {
+        const auto &set = std::get<core::SetParam>(command);
+        d->noteSent(set.blockId, set.key, set.value.toVariant());
+    }
     d->applyAll(commands);
 }
 
@@ -816,6 +875,7 @@ void SessionModel::resetParams(const QString &blockId, const QStringList &paramI
         }
         // A drag still pending would land after the reset and undo it.
         d->pending.erase({blockId, paramId});
+        d->lastSent.erase({blockId, paramId});
     }
     if (reset.clear.isEmpty()) {
         return;

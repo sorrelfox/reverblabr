@@ -74,14 +74,19 @@ QtObject {
                             "Learn the noise again")
               : KI18n.i18nc("@info a Denoise block with no noise learned", "No noise learned")))
 
+    // **Each press a new count, past every one sent** (SessionModel::
+    // nextCount): the block acts on a change of count, and one counted
+    // from the session alone could repeat a press the engine has not
+    // answered yet, which the block would not hear.
+
     /// Asks the block to listen, if the session is running to hear.
     function learn() {
-        SessionModel.setParam(reading.blockId, "learn", (reading.params.learn ?? 0) + 1);
+        SessionModel.setParam(reading.blockId, "learn", SessionModel.nextCount(reading.blockId, "learn"));
     }
 
     /// Drops the noise: the saved one, and the one the running block holds.
     function forget() {
         SessionModel.setParam(reading.blockId, "profile", "");
-        SessionModel.setParam(reading.blockId, "forget", (reading.params.forget ?? 0) + 1);
+        SessionModel.setParam(reading.blockId, "forget", SessionModel.nextCount(reading.blockId, "forget"));
     }
 }

@@ -24,6 +24,13 @@ TestCase {
 
     property string sessionId: ""
 
+    /// A reading of the head of its own, as the global shortcuts keep one.
+    Component {
+        id: readingComponent
+
+        TimeShiftState {}
+    }
+
     function panelFor() {
         const panel = createTemporaryObject(BlockRegister.panelFor("advanced.timeshift"), testCase, { width: 340 });
         panel.blockId = "ts";
@@ -53,6 +60,8 @@ TestCase {
     }
 
     function cleanup() {
+        TestEngine.setAnswersLater(false);
+        wait(0);
         TestEngine.stop(testCase.sessionId);
         Meters.watch("");
     }
@@ -180,6 +189,74 @@ TestCase {
         compare(SessionModel.param("ts", "target"), 125);
         compare(SessionModel.param("ts", "jump"), jumps + 1);
         tryCompare(panel.positionLabel, "text", "−2:05");
+    }
+
+    // **Every press before the engine answers is a jump of its own, from
+    // where the one before it went.** The engine in reverblabrd answers an
+    // edit over the bus, and the block says where its head is later still:
+    // a second Back 10 s pressed before then counted from the same jump and
+    // the same position, sent the same jump again, and was lost. The face,
+    // the panel and the shortcuts each read the head on their own, so the
+    // presses go through all three.
+    function test_pressesBeforeTheAnswerEachJump() {
+        const face = testCase.faceFor();
+        const panel = testCase.panelFor();
+        const shortcuts = createTemporaryObject(readingComponent, testCase, { blockId: "ts" });
+        verify(shortcuts !== null, "no third reading of the head");
+        testCase.run();
+        tryVerify(() => face.backButton.enabled && panel.positionSlider.enabled, 1000,
+                  "the transport never woke up");
+        TestEngine.setAnswersLater(true);
+        face.backButton.clicked();
+        face.backButton.clicked();
+        panel.jumpButtons[1].clicked();
+        shortcuts.jumpBy(-3);
+        compare(face.reading.offset, 0, "the engine answered before the test could press again");
+        tryCompare(face.headlineLabel, "text", "−33 s");
+        compare(SessionModel.param("ts", "target"), 33);
+        compare(SessionModel.param("ts", "jump"), 4, "a press was sent with the count of the one before it");
+
+        // Forward from where the last one went, not from where the head was.
+        face.forwardButton.clicked();
+        panel.jumpButtons[3].clicked();
+        tryCompare(face.headlineLabel, "text", "−20 s");
+        compare(SessionModel.param("ts", "jump"), 6);
+    }
+
+    // **Live, then Pause, before the engine answers, pauses at live.** Live
+    // is one edit answered later; Pause read the session, which still said
+    // paused, so it sent Play and the second press was lost.
+    function test_pauseRightAfterLivePauses() {
+        const face = testCase.faceFor();
+        const panel = testCase.panelFor();
+        testCase.run();
+        tryVerify(() => panel.pauseButton.enabled, 1000, "the transport never woke up");
+        panel.jumpButtons[1].clicked();
+        panel.pauseButton.clicked();
+        tryCompare(face.headlineLabel, "text", "Paused");
+        TestEngine.setAnswersLater(true);
+        panel.liveButton.clicked();
+        face.pauseButton.clicked();
+        tryVerify(() => SessionModel.param("ts", "target") === 0, 1000, "Live never arrived");
+        wait(50);
+        compare(SessionModel.param("ts", "paused"), true, "the press of Pause after Live was lost");
+        tryCompare(face.headlineLabel, "text", "Paused");
+    }
+
+    // **Pause, undone, then Pause again, pauses.** What was sent a moment
+    // ago is where the head is going only until an undo overtakes it: read
+    // after the undo, it said paused still, and the press sent Play.
+    function test_pauseAfterAnUndonePausePauses() {
+        const face = testCase.faceFor();
+        testCase.run();
+        tryVerify(() => face.pauseButton.enabled, 1000, "the transport never woke up");
+        face.pauseButton.clicked();
+        tryCompare(face.headlineLabel, "text", "Paused");
+        SessionModel.undo();
+        tryVerify(() => SessionModel.param("ts", "paused") !== true, 1000, "the undo never arrived");
+        face.pauseButton.clicked();
+        tryCompare(face.headlineLabel, "text", "Paused");
+        compare(SessionModel.param("ts", "paused"), true, "the press after the undo was lost");
     }
 
     function test_howFarBehindIsSaid() {
