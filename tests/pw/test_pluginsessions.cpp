@@ -50,6 +50,7 @@
 #include <pipewire/filter.h>
 #include <pipewire/pipewire.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <csignal>
@@ -722,6 +723,48 @@ TEST_F(PluginSessions, NeitherSideFallsACycleBehindTheOtherThroughQuantumChanges
         static_cast<unsigned long long>(unread),
         static_cast<unsigned long long>(m_sound->sourceUnread()));
     EXPECT_GT(heard, 200U);
+    runtime.stop();
+}
+
+// **A session cut by a plugin follows the graph to another rate** as a
+// whole: both segments find the new rate, the session is prepared again
+// once for both, the host prepares its plugin itself, and the sound comes
+// through whole again, in the same cycle, at the plugin's gain.
+TEST_F(PluginSessions, ASessionCutByAPluginFollowsTheGraphToAnotherRateWithOneReplan)
+{
+    ForcedClock clock;
+    clock.setRate(48000);
+    SessionRuntime runtime(m_pump->connection(), m_pump->mirror(), m_registry);
+    QSignalSpy notices(&runtime, &SessionRuntime::noticed);
+    const Session session = SessionBuilder().plugin(u"p"_s, 0.5).wire(u"in"_s, u"p"_s).wire(u"p"_s, u"out"_s).session();
+    run(runtime, session);
+    ASSERT_EQ(runtime.nodes().size(), 2U) << "one segment either side of the plugin";
+    m_sound->expectGain(0.5f);
+
+    for (const std::uint32_t rate : {44100U, 48000U}) {
+        SCOPED_TRACE(rate);
+        const std::uint64_t replansBefore = runtime.replanCount();
+        const qsizetype noticesBefore = notices.count();
+        clock.setRate(static_cast<int>(rate));
+        ASSERT_TRUE(m_pump->pumpUntil([&] {
+            return std::ranges::all_of(
+                runtime.nodes(), [rate](const pw::SessionNode *node) { return node->telemetry().sampleRate == rate; });
+        })) << "the segments never saw "
+            << rate << " Hz";
+        // Heard again, whole, within a second.
+        const Devices::Heard since = m_sound->counts();
+        ASSERT_TRUE(m_pump->pumpUntil([&] { return (m_sound->counts() - since).same > 10; }, 1s))
+            << "the session stayed silent at " << rate << " Hz\n"
+            << dumpGraph();
+        m_pump->pump(200ms);
+        const Devices::Heard heard = m_sound->listen(*m_pump, 500ms);
+        EXPECT_GT(heard.heard(), 5U);
+        EXPECT_EQ(heard.same, heard.heard()) << heard.late << " a cycle late, " << heard.other << " not whole";
+        EXPECT_EQ(heard.silent, 0U);
+        EXPECT_EQ(runtime.replanCount() - replansBefore, 1U) << "two segments, one change of rate, one replan";
+        EXPECT_EQ(notices.count() - noticesBefore, 1);
+    }
+    EXPECT_EQ(runtime.nodes().size(), 2U);
     runtime.stop();
 }
 

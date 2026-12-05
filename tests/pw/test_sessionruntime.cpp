@@ -14,7 +14,9 @@
 #include "core/telemetry.h"
 #include "sessionharness.h"
 
+#include <QElapsedTimer>
 #include <QJsonObject>
+#include <QSignalSpy>
 #include <QUuid>
 #include <gtest/gtest.h>
 
@@ -673,4 +675,142 @@ TEST_F(Runtime, TheTelemetrySamplerRemembersWhenTheSessionWasLate)
             EXPECT_GE(history[index].atMs, history[index - 1].atMs);
         }
     }
+}
+
+namespace
+{
+
+/// The chain session running, a tone played into it and what comes out
+/// captured: everything a test of what the session sounds like needs.
+struct Playing {
+    std::unique_ptr<SessionRuntime> runtime;
+    std::unique_ptr<FakeApp> app;
+    std::unique_ptr<CaptureNode> capture;
+
+    void start(Pump &engine, const dsp::BlockRegistry &registry, const std::string &name)
+    {
+        runtime = std::make_unique<SessionRuntime>(engine.connection(), engine.mirror(), registry);
+        ASSERT_TRUE(runtime->start(chainSession()).has_value());
+        const std::optional<Graph::Node> ours = engine.awaitNode(runtime->node()->nodeName());
+        ASSERT_TRUE(ours.has_value());
+        ASSERT_TRUE(engine.awaitPorts(ours->id, "input", 2));
+        ASSERT_TRUE(engine.awaitPorts(ours->id, "output", 2));
+
+        app = std::make_unique<FakeApp>(appOptions(name, name));
+        const std::optional<Graph::Node> stream = engine.awaitMatch(playbackStreamOf(name));
+        ASSERT_TRUE(stream.has_value());
+        ASSERT_TRUE(engine.awaitPorts(stream->id, "output", 2));
+        ASSERT_EQ(linkByChannel(stream->id, ours->id), 2U);
+
+        capture = std::make_unique<CaptureNode>(captureOptions("rbtest.capture." + name));
+        const std::optional<Graph::Node> captureNode = capture->waitUntilReady();
+        ASSERT_TRUE(captureNode.has_value());
+        ASSERT_EQ(linkByChannel(ours->id, captureNode->id), 2U);
+    }
+};
+
+/// What the chain session makes of the tone: half of it.
+constexpr double kHalfTheToneDb = kTonePeakDb - 6.02;
+
+/// Waits for the clock settings to say \a rate, which is what a session
+/// starting now is prepared for.
+[[nodiscard]] bool settingsSay(Pump &engine, std::uint32_t rate)
+{
+    return engine.pumpUntil([&] { return engine.mirror().clockSettings().effectiveRate() == rate; });
+}
+
+} // namespace
+
+// **A session started while the graph runs at 44.1 kHz** is prepared for
+// 44.1 kHz from its first cycle: no silence while it finds out, and nothing
+// to prepare again.
+TEST_F(Runtime, ASessionStartedWhileTheGraphRunsAt44100IsPreparedForItFromTheStart)
+{
+    Pump engine;
+    ASSERT_TRUE(engine.waitUntilReady());
+    ForcedClock clock;
+    clock.setRate(44100);
+    ASSERT_TRUE(settingsSay(engine, 44100));
+    // Long enough for the driver to have moved as well.
+    engine.pump(std::chrono::milliseconds{300});
+
+    const dsp::BlockRegistry registry = testRegistry();
+    Playing playing;
+    ASSERT_NO_FATAL_FAILURE(playing.start(engine, registry, "RateAtStart"));
+    QSignalSpy notices(playing.runtime.get(), &SessionRuntime::noticed);
+    ASSERT_TRUE(engine.pumpUntil([&] { return playing.runtime->node()->telemetry().sampleRate == 44100; }));
+    engine.pump(std::chrono::milliseconds{300});
+
+    const std::map<std::string, double> levels = playing.capture->measureSettled();
+    ASSERT_TRUE(levels.contains("FL"));
+    EXPECT_NEAR(levels.at("FL"), kHalfTheToneDb, 0.5) << "the session is not heard at 44.1 kHz";
+    const pw::SessionTelemetry telemetry = playing.runtime->node()->telemetry();
+    EXPECT_EQ(telemetry.rateMismatches, 0U) << "the session was prepared for another rate than the graph's";
+    EXPECT_EQ(playing.runtime->replanCount(), 0U) << "the session had to be prepared again";
+    EXPECT_EQ(notices.count(), 0);
+    playing.runtime->stop();
+}
+
+// **The graph moved to another rate under a running session**, as
+// `clock.force-rate` does, a device that follows the content, or a user's
+// setting: the session follows it, once per change, and is heard again within
+// a second at the level it had.
+TEST_F(Runtime, ARunningSessionFollowsTheGraphToAnotherRateAndBack)
+{
+    Pump engine;
+    ASSERT_TRUE(engine.waitUntilReady());
+    ForcedClock clock;
+    clock.setRate(48000);
+    ASSERT_TRUE(settingsSay(engine, 48000));
+
+    const dsp::BlockRegistry registry = testRegistry();
+    Playing playing;
+    ASSERT_NO_FATAL_FAILURE(playing.start(engine, registry, "RateFollows"));
+    QSignalSpy notices(playing.runtime.get(), &SessionRuntime::noticed);
+    ASSERT_TRUE(engine.pumpUntil([&] { return playing.runtime->node()->telemetry().sampleRate == 48000; }));
+    engine.pump(std::chrono::milliseconds{300});
+    ASSERT_NEAR(playing.capture->measureSettled().at("FL"), kHalfTheToneDb, 0.5) << "nothing before the change";
+
+    constexpr qint64 kBackWithinMs = 1000;
+    for (const std::uint32_t rate : {44100U, 96000U, 48000U}) {
+        SCOPED_TRACE(rate);
+        const std::uint64_t replansBefore = playing.runtime->replanCount();
+        const qsizetype noticesBefore = notices.count();
+        clock.setRate(static_cast<int>(rate));
+        ASSERT_TRUE(engine.pumpUntil([&] { return playing.runtime->node()->telemetry().sampleRate == rate; }))
+            << "the node never saw " << rate << " Hz";
+
+        // From the first cycle the node ran at the new rate until the tone
+        // is back at its level, measured in short windows with the engine's
+        // loop turning between them.
+        QElapsedTimer since;
+        since.start();
+        bool back = false;
+        while (!back && since.elapsed() < 3 * kBackWithinMs) {
+            engine.pump(std::chrono::milliseconds{10});
+            const std::map<std::string, double> heard = playing.capture->measure(std::chrono::milliseconds{40});
+            back = heard.contains("FL") && heard.at("FL") > kHalfTheToneDb - 1.0;
+        }
+        const qint64 gap = since.elapsed();
+        std::cout << "[measure] the session was heard again " << gap << " ms after the graph moved to " << rate
+                  << " Hz\n";
+        ASSERT_TRUE(back) << "the session stayed silent at " << rate << " Hz";
+        EXPECT_LT(gap, kBackWithinMs) << "the session took too long to come back at " << rate << " Hz";
+
+        engine.pump(std::chrono::milliseconds{300});
+        const std::map<std::string, double> levels = playing.capture->measureSettled();
+        EXPECT_NEAR(levels.at("FL"), kHalfTheToneDb, 0.5) << "it came back at another level at " << rate << " Hz";
+        EXPECT_EQ(playing.runtime->replanCount() - replansBefore, 1U) << "one change of rate, one replan";
+        ASSERT_EQ(notices.count() - noticesBefore, 1) << "one change of rate, one notice";
+        EXPECT_EQ(notices.back().at(0).toString(), u"session.rateChanged"_s);
+        EXPECT_TRUE(notices.back().at(1).toString().isEmpty()) << "the notice is about the whole session";
+        EXPECT_EQ(notices.back().at(2).toString(), QString::number(rate));
+
+        // **And then it stays**: the rate it was prepared for is the graph's.
+        const std::uint64_t mismatches = playing.runtime->node()->telemetry().rateMismatches;
+        engine.pump(std::chrono::milliseconds{200});
+        EXPECT_EQ(playing.runtime->node()->telemetry().rateMismatches, mismatches);
+    }
+    EXPECT_EQ(engine.connection().reconnectCount(), 0U);
+    playing.runtime->stop();
 }

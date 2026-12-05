@@ -321,10 +321,11 @@ Q_SIGNALS:
     void overloaded(const QStringList &heaviest);
 
     /// **Something a person may want to hear about**: \a code is a
-    /// core::kNoticeCodes name, \a blockId the block it is about, and
-    /// \a subject what went or came back — a device's description, an
-    /// application's name. Only while the session runs, and only for what
-    /// changed under it, never for an edit.
+    /// core::kNoticeCodes name, \a blockId the block it is about (empty
+    /// for one about the whole session), and \a subject what went or came
+    /// back — a device's description, an application's name — or the rate
+    /// the graph has moved to. Only while the session runs, and only for
+    /// what changed under it, never for an edit.
     void noticed(const QString &code, const QString &blockId, const QString &subject);
 
 public:

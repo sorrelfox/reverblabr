@@ -22,12 +22,14 @@ namespace rb::core
 ///
 /// Like an error, a notice travels as `{code, args}` and holds no words
 /// (docs/i18n.md). Every notice names the block it is about in the
-/// argument "block", which is not listed below.
+/// argument "block", which is not listed below; it is empty for a notice
+/// about the whole session.
 enum class NoticeCode {
     DeviceLost,
     DeviceReturned,
     CaptureLost,
     CaptureRegained,
+    RateChanged,
     Count, ///< Not a notice; the number of codes.
 };
 
@@ -52,6 +54,12 @@ inline constexpr std::array kNoticeCodes{
     NoticeCodeInfo{NoticeCode::CaptureLost, "capture.lost", {"session", "application"}},
     // That application is playing again, after a capture.lost.
     NoticeCodeInfo{NoticeCode::CaptureRegained, "capture.regained", {"session", "application"}},
+    // PipeWire moved the graph to another rate while the session ran, and
+    // the session was prepared again for it: a short gap, every block's
+    // history gone (a Time Shift starts empty), and a recording at the
+    // session's rate goes on in a new file. "rate" is the new rate in
+    // frames a second, as text. About the whole session: "block" is empty.
+    NoticeCodeInfo{NoticeCode::RateChanged, "session.rateChanged", {"session", "rate"}},
 };
 
 static_assert(kNoticeCodes.size() == static_cast<std::size_t>(NoticeCode::Count),

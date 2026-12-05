@@ -69,6 +69,8 @@ add_library(reverblabr-engine STATIC
     presetstore.h
     quitapplications.cpp
     quitapplications.h
+    ratefollower.cpp
+    ratefollower.h
     recordinglibrary.cpp
     recordinglibrary.h
     recordingnames.cpp

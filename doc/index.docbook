@@ -457,8 +457,12 @@ what the session is for.</para></listitem>
 <listitem><para><guilabel>Automatic connections</guilabel> and <guilabel>Show
 as list</guilabel>, the same switches as in the menus.</para></listitem>
 <listitem><para><guilabel>Sample rate</guilabel>, which is always the audio
-system's, with the rate in use now beside it, and
-<guilabel>Latency</guilabel>, how little delay the session asks the audio
+system's, with the rate in use now beside it. When the audio system changes its
+rate while the session runs, the session follows it after a gap of about a
+tenth of a second: every block starts afresh, so a Time Shift loses what it
+held, and a Recorder at the session's rate goes on in a new
+file.</para></listitem>
+<listitem><para><guilabel>Latency</guilabel>, how little delay the session asks the audio
 system for: <guilabel>Default</guilabel>, <guilabel>Low</guilabel> or
 <guilabel>Very low</guilabel>.</para></listitem>
 <listitem><para><guilabel>Auto Run</guilabel>, which starts the session when
@@ -1109,7 +1113,8 @@ to line its sound up with a picture or with another lane.</para>
 <para>Pauses and rewinds sound that is still arriving, such as a radio stream
 or a call. Jump back 3, 10 or 30 seconds, forward again, or straight back to
 live. It keeps up to an hour: up to ten minutes in memory, a longer
-history on disk.</para>
+history on disk. When the audio system changes its sample rate, it starts
+again empty.</para>
 </sect2>
 </sect1>
 
@@ -1253,7 +1258,10 @@ Music folder unless you choose another.</para></listitem>
 MP3</guilabel>, <guilabel>High-quality MP3</guilabel>,
 <guilabel>High-quality AAC</guilabel>, <guilabel>Lossless</guilabel> (FLAC)
 and <guilabel>Uncompressed</guilabel> (WAV). The format options let you set
-the bit rate, bit depth, sample rate and mono by hand. AAC and Apple Lossless
+the bit rate, bit depth, sample rate and mono by hand. When the audio system
+changes its rate while you record, a file at the session's rate is finished
+and the recording goes on in a new file at the new rate; a file with a rate of
+its own keeps going, converted. AAC and Apple Lossless
 are only offered if your system's FFmpeg can write them; Fedora's own FFmpeg
 (ffmpeg-free) writes both. FLAC and the other formats always
 work.</para></listitem>

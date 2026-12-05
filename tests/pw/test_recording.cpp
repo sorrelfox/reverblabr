@@ -434,3 +434,134 @@ TEST_F(Recording, ARunningRecordingIsPausedSplitAndStoppedBySilence)
     }
     EXPECT_NEAR(static_cast<double>(quietAtEnd) / second.sampleRate, 0.3, 0.05);
 }
+
+// **PipeWire moves the graph to another rate while a session records.** A
+// file has one rate: a Recorder at the session's rate finishes its file and
+// goes on in a new one at the new rate; one at a rate of its own keeps its
+// file and converts into it. Through the engine's own interface, which
+// says so with a notice.
+TEST_F(Recording, ARateChangeStartsANewFileAtTheSessionsRateAndKeepsAFileAtItsOwn)
+{
+    ForcedClock clock;
+    clock.setRate(48000);
+    CaptureNodeOptions deviceOptions = captureOptions("rbtest.recording.rate");
+    deviceOptions.mediaClass = "Audio/Sink";
+    CaptureNode device(deviceOptions);
+    ASSERT_TRUE(device.waitUntilReady().has_value());
+
+    QTemporaryDir sessions;
+    QTemporaryDir recordings;
+    ASSERT_TRUE(sessions.isValid() && recordings.isValid());
+    dsp::BlockRegistry registry;
+    ASSERT_TRUE(blocks::registerBuiltinBlocks(registry));
+    Engine engine(registry, SessionStore{sessions.path()});
+    QSignalSpy opened(&engine, &EngineFacade::sessionOpened);
+    QSignalSpy started(&engine, &EngineFacade::recordingFileStarted);
+    QSignalSpy finished(&engine, &EngineFacade::recordingFileFinished);
+    QSignalSpy notices(&engine, &EngineFacade::notice);
+    QSignalSpy errors(&engine, &EngineFacade::error);
+    engine.connectToPipeWire();
+    Waiter pump;
+    ASSERT_TRUE(pump.pumpUntil([&] { return engine.isConnected(); }));
+    engine.createSession(u"Rates"_s);
+    const QString id = opened.back().at(0).toString();
+
+    constexpr double kHz = 1000.0;
+    constexpr double kLevelDb = -12.0;
+    engine.applyEdit(id,
+                     addBlock(u"wave"_s,
+                              blocks::Wave::kTypeId,
+                              {{"waveform"_L1, u"sine"_s}, {"frequency"_L1, kHz}, {"level"_L1, kLevelDb}}));
+    const QJsonObject where{{"folder"_L1, recordings.path()},
+                            {"fileName"_L1, u"%block"_s},
+                            {"format"_L1, u"wav"_s},
+                            {"sampleFormat"_L1, u"float32"_s}};
+    QJsonObject atItsOwn = where;
+    atItsOwn.insert("sampleRate"_L1, u"48000"_s);
+    engine.applyEdit(id, addBlock(u"follows"_s, blocks::Recorder::kTypeId, where));
+    engine.applyEdit(id, addBlock(u"keeps"_s, blocks::Recorder::kTypeId, atItsOwn));
+    engine.applyEdit(id,
+                     addBlock(u"out"_s, blocks::OutputDevice::kTypeId, {{"device"_L1, u"rbtest.recording.rate"_s}}));
+    for (std::uint32_t channel = 0; channel < 2; ++channel) {
+        engine.applyEdit(id, connect(u"wave"_s, u"follows"_s, channel));
+        engine.applyEdit(id, connect(u"follows"_s, u"out"_s, channel));
+        engine.applyEdit(id, connect(u"wave"_s, u"keeps"_s, channel));
+    }
+    ASSERT_TRUE(errors.isEmpty());
+
+    engine.start(id);
+    ASSERT_TRUE(pump.pumpUntil([&] { return started.count() == 2; })) << "the files were never started";
+    pump.pump(800ms);
+
+    const qsizetype noticesBefore = notices.count();
+    clock.setRate(44100);
+    ASSERT_TRUE(pump.pumpUntil([&] { return finished.count() == 1 && started.count() == 3; }))
+        << "the file at the session's rate went on across the change";
+    EXPECT_EQ(finished.back().at(1).toString(), u"follows"_s);
+    EXPECT_EQ(started.back().at(1).toString(), u"follows"_s);
+    pump.pump(800ms);
+
+    // Said once, and nothing else is: the device and the session's other
+    // ends were there all along.
+    std::string noticesSaid;
+    for (const QList<QVariant> &notice : notices.mid(noticesBefore)) {
+        noticesSaid += notice.at(0).toString().toStdString() + " " + notice.at(1).toString().toStdString() + "; ";
+    }
+    ASSERT_EQ(notices.count() - noticesBefore, 1) << noticesSaid;
+    EXPECT_EQ(notices.back().at(0).toString(), u"session.rateChanged"_s);
+    const QJsonObject said = QJsonDocument::fromJson(notices.back().at(1).toString().toUtf8()).object();
+    EXPECT_EQ(said.value("rate"_L1).toString(), u"44100"_s);
+    EXPECT_EQ(said.value("session"_L1).toString(), u"Rates"_s);
+    EXPECT_EQ(said.value("block"_L1).toString(), QString{});
+
+    engine.stop(id);
+    ASSERT_EQ(finished.count(), 3);
+    EXPECT_TRUE(errors.isEmpty());
+
+    std::map<QString, Heard> files;
+    for (const QList<QVariant> &file : finished) {
+        const QString path = file.at(2).toString();
+        files[QFileInfo(path).fileName()] = hear(path);
+    }
+    ASSERT_EQ(files.size(), 3U);
+    const Heard &before = files[u"follows.wav"_s];
+    const Heard &after = files[u"follows (2).wav"_s];
+    const Heard &kept = files[u"keeps.wav"_s];
+    EXPECT_EQ(before.sampleRate, 48000);
+    EXPECT_EQ(after.sampleRate, 44100);
+    EXPECT_EQ(kept.sampleRate, 48000);
+    const auto seconds = [](const Heard &heard) {
+        return heard.sampleRate > 0 ? static_cast<double>(heard.left.size()) / heard.sampleRate : 0.0;
+    };
+    std::cout << "at the session's rate " << seconds(before) << " s and " << seconds(after) << " s, at its own "
+              << seconds(kept) << " s\n";
+    EXPECT_GT(seconds(before), 0.6);
+    EXPECT_GT(seconds(after), 0.6);
+    // One file for the whole run, gap and all but the gap itself: the two
+    // files at the session's rate, give or take the short gap and where the
+    // second file began.
+    EXPECT_NEAR(seconds(kept), seconds(before) + seconds(after), 0.25);
+
+    // The tone, whole, in each: past the first file's fade-in and the
+    // second's refill, no step bigger than the sine itself takes.
+    const double amplitude = std::pow(10.0, kLevelDb / 20.0);
+    for (const auto &[name, heard] : files) {
+        SCOPED_TRACE(name.toStdString());
+        const double sineStep = 2.0 * std::numbers::pi * kHz / heard.sampleRate * amplitude;
+        const std::size_t settled = static_cast<std::size_t>(heard.sampleRate) / 20;
+        ASSERT_GT(heard.left.size(), settled);
+        double sum = 0.0;
+        for (std::size_t index = settled; index < heard.left.size(); ++index) {
+            sum += static_cast<double>(heard.left[index]) * heard.left[index];
+        }
+        const double rmsDb = 10.0 * std::log10(sum / static_cast<double>(heard.left.size() - settled));
+        // The file at its own rate is converted across the change, where the
+        // sine's phase jumps: the converter rings there for a moment, which
+        // moves its level a little and its peak more.
+        EXPECT_NEAR(rmsDb, kLevelDb - 3.01, name == u"keeps.wav"_s ? 0.3 : 0.1);
+        if (name != u"keeps.wav"_s) {
+            EXPECT_LE(biggestStep(heard.left, settled), sineStep * 1.02)
+                << "a file at the session's rate jumps, so it holds audio from either side of the change";
+        }
+    }
+}

@@ -23,6 +23,7 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstring>
 #include <new>
 #include <optional>
@@ -646,14 +647,21 @@ std::expected<void, SessionNodeError> SessionNode::update(SessionUpdate edit)
         }
     }
 
-    const std::uint32_t frames = d->fade.count() > 0 && d->spec.sampleRate > 0
-        ? static_cast<std::uint32_t>(d->fade.count() * d->spec.sampleRate / 1000)
-        : 0;
+    // **At the rate the new graph runs at**, which after a change of rate
+    // is not the one the node was started at.
+    const std::uint32_t rate = edit.graph.graph != nullptr
+        ? static_cast<std::uint32_t>(std::lround(edit.graph.sampleRate))
+        : d->spec.sampleRate;
+    const std::uint32_t frames =
+        d->fade.count() > 0 && rate > 0 ? static_cast<std::uint32_t>(d->fade.count() * rate / 1000) : 0;
 
     // **Down first.** The lanes the edit is heard through go quiet before
     // anything about them changes, so the change itself cannot be heard.
+    // Not while the graph runs at a rate the live one was not prepared for:
+    // the node is silent already and runs no ramp, so waiting for one would
+    // only cost the time it waits.
     const std::uint32_t fadingNow = Private::laneMask(d->spec.outputs, edit.changedBlocks);
-    if (fadingNow != 0 && frames > 0) {
+    if (fadingNow != 0 && frames > 0 && d->processor.rateChangeWanted() == 0) {
         const std::uint32_t sequence = d->processor.requestFade(fadingNow, 0.0f, frames);
         if (!d->waitForFade(sequence, d->fade + std::chrono::milliseconds{100})) {
             qCDebug(RB_PW) << "the session node is not running cycles, so the edit needs no fade";
@@ -720,6 +728,7 @@ std::expected<void, SessionNodeError> SessionNode::update(SessionUpdate edit)
     d->reportLatency(latency);
     d->spec.inputs = edit.inputs;
     d->spec.outputs = edit.outputs;
+    d->spec.sampleRate = rate;
 
     // **And the ports that are no longer wanted**, now that the graph which
     // used them is gone.

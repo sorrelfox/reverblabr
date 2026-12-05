@@ -22,6 +22,7 @@
 #include "core/engineinfo.h"
 #include "core/errorcodes.h"
 #include "core/logring.h"
+#include "core/noticecodes.h"
 #include "core/pluginscanner.h"
 #include "core/preset.h"
 #include "core/presetactions.h"
@@ -1690,7 +1691,16 @@ void Engine::start(const QString &sessionId)
                         {u"block"_s, blockId},
                         {u"session"_s, open != nullptr ? open->session.name : sessionId},
                     };
-                    args.insert(code.startsWith("device."_L1) ? u"device"_s : u"application"_s, subject);
+                    // The subject goes by the name the code's row gives its
+                    // argument after the session: a device, an application,
+                    // a rate.
+                    for (const NoticeCodeInfo &info : kNoticeCodes) {
+                        if (code == QLatin1StringView(info.name.data(), static_cast<qsizetype>(info.name.size()))) {
+                            const std::string_view name = info.arguments[1];
+                            args.insert(QString::fromLatin1(name.data(), static_cast<qsizetype>(name.size())), subject);
+                            break;
+                        }
+                    }
                     Q_EMIT notice(code, asJson(args));
                 });
         connect(

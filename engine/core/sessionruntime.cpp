@@ -13,6 +13,7 @@
 #include "core/broadcasts.h"
 #include "core/lastlimit.h"
 #include "core/paramjson.h"
+#include "core/ratefollower.h"
 #include "core/recordings.h"
 #include "core/sessionplan.h"
 #include "dsp/channelmap.h"
@@ -57,7 +58,7 @@ namespace
 {
 
 /// The rate a session is prepared for until PipeWire says otherwise.
-constexpr double kStartingRate = 48000.0;
+constexpr double kStartingRate = RateFollower::kFallbackRate;
 
 /// How long a lane is faded when an edit changes what it carries.
 constexpr std::chrono::milliseconds kEditFade{10};
@@ -374,7 +375,13 @@ public:
     /// Every time the running graph has been worked out again, from an
     /// edit, a structural parameter or the registry moving under it.
     std::uint64_t replans = 0;
+    /// **The rate every block is prepared for**, which is the graph's
+    /// (ADR-0008): read from the clock settings as the session starts, and
+    /// followed when a node finds PipeWire running at another.
     double sampleRate = kStartingRate;
+    /// The rate a node has asked for and the next replan prepares for, once
+    /// however many nodes ask.
+    RateFollower rateFollower;
     bool running = false;
     /// audioSystemLost() has been said for this run: every node goes with the
     /// same connection, and once is enough.
@@ -567,6 +574,7 @@ public:
                 }
             }
             break;
+        case NoticeCode::RateChanged:
         case NoticeCode::Count:
             return;
         }
@@ -1934,6 +1942,16 @@ public:
             lostSaid = true;
             QMetaObject::invokeMethod(q, [this] { Q_EMIT q->audioSystemLost(); }, Qt::QueuedConnection);
         });
+        // **PipeWire moved the graph to another rate** and the node has gone
+        // silent rather than run blocks prepared for the old one. The blocks
+        // are prepared again here, on the engine thread, by the replan: the
+        // timer gathers every segment's word, and the registry's own burst
+        // as the graph switches, into one.
+        QObject::connect(made.node.get(), &pw::SessionNode::rateChangeNeeded, q, [this](quint32 rate) {
+            if (running && rateFollower.heard(rate, sampleRate)) {
+                replan.start();
+            }
+        });
         made.node->setFadeDuration(kEditFade);
         pw::SessionNodeSpec nodeSpec;
         nodeSpec.sessionId = wanted.id.toString(QUuid::WithoutBraces);
@@ -1972,6 +1990,20 @@ public:
         split = std::move(built.cut);
         splitIds = std::move(built.ids);
         segmentOf = std::move(built.segmentOf);
+    }
+
+    /// The rate the graph ran at in the latest cycle a node has seen; nought
+    /// when none has run one yet.
+    [[nodiscard]] std::uint32_t rateRunningNow() const
+    {
+        for (const Segment &segment : segments) {
+            if (segment.node) {
+                if (const std::uint32_t rate = segment.node->telemetry().sampleRate; rate != 0) {
+                    return rate;
+                }
+            }
+        }
+        return 0;
     }
 
     /// Takes every segment's node out of the graph.
@@ -2026,22 +2058,54 @@ SessionRuntime::SessionRuntime(pw::Connection &connection,
         if (!d->running) {
             return;
         }
+        // **A rate a node asked for**, if the graph is still running at one
+        // the blocks are not prepared for.
+        const std::optional<double> newRate = d->rateFollower.take(d->rateRunningNow(), d->sampleRate);
         const SessionPlan made = d->planFor(d->session);
-        if (made == d->plan) {
+        if (made == d->plan && !newRate) {
             return;
         }
         // What went or came back, worked out before the plan is replaced
         // and said once the new one stands.
-        const QList<PlanNotice> notices = planNotices(d->session, d->plan, made, d->capturesLost);
+        const QList<PlanNotice> notices =
+            made == d->plan ? QList<PlanNotice>{} : planNotices(d->session, d->plan, made, d->capturesLost);
         d->plan = made;
+        const double rateBefore = d->sampleRate;
+        if (newRate) {
+            // Every block is prepared for the rate, so every one is made
+            // afresh with its settings and every lane waits for its new
+            // latency and fades back in (prepareBlocks(), ADR-0022). What a
+            // block remembered — a filter's history, a Time Shift's buffer —
+            // was the old rate's and goes with it.
+            d->sampleRate = *newRate;
+        }
         // A layout that changed means the node needs other ports, which is
         // an edit like any other; a count that changed is only news for the
         // interface, and the matches the manager holds still stand.
-        if (d->applyPlan(made)) {
+        if (d->applyPlan(made) || newRate) {
             // A session that will not recompile keeps running as it was: the
             // application it could not follow is the one thing that is
             // wrong, and stopping everything else over it would be worse.
-            (void)update(d->session);
+            // At a new rate "as it was" is silent; the next edit or rate
+            // tries again.
+            const std::expected<void, RuntimeError> updated = update(d->session);
+            if (newRate) {
+                if (updated) {
+                    qInfo("the session %s follows the graph from %.0f Hz to %.0f Hz",
+                          qPrintable(d->sessionKey),
+                          rateBefore,
+                          *newRate);
+                    const QString rate = QString::number(static_cast<qulonglong>(std::lround(*newRate)));
+                    const std::string_view code = noticeCodeName(NoticeCode::RateChanged);
+                    Q_EMIT noticed(
+                        QString::fromLatin1(code.data(), static_cast<qsizetype>(code.size())), QString{}, rate);
+                } else {
+                    qWarning("the session %s could not be prepared for %.0f Hz: %s",
+                             qPrintable(d->sessionKey),
+                             *newRate,
+                             qPrintable(runtimeErrorName(updated.error())));
+                }
+            }
         } else {
             d->publishLinks();
             d->tellNewOutputs();
@@ -2065,6 +2129,12 @@ std::expected<void, RuntimeError> SessionRuntime::start(const Session &session)
     if (const std::expected<void, RuntimeError> made = d->reconcileBlocks(session); !made) {
         return std::unexpected(made.error());
     }
+    // **The graph's rate, as the clock settings say it**, so a session
+    // started while PipeWire runs at 44.1 kHz is prepared for 44.1 kHz from
+    // the first cycle. A driver that follows a player may still run at
+    // another, which the nodes find and the replan follows.
+    d->sampleRate = RateFollower::startingRate(d->mirror.clockSettings().effectiveRate());
+    d->rateFollower.clear();
     d->ensureTaps();
     // What each source block should be capturing decides how many input
     // ports it gets, so the plan comes before the blocks are prepared and
@@ -2111,6 +2181,7 @@ std::expected<void, RuntimeError> SessionRuntime::start(const Session &session)
 void SessionRuntime::stop()
 {
     d->replan.stop();
+    d->rateFollower.clear();
     d->overloadWatch.stop();
     d->reportedLoops.clear();
     d->capturesLost.clear();

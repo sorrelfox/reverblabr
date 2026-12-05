@@ -235,7 +235,7 @@ The all-users devices are written by a privileged helper the window asks through
 | `RecordingRenamed(s oldPath, s newPath)` | a recording's file was renamed |
 | `PreviewChanged(s previewJson)` | where the preview stands, ten times a second while it plays |
 | `Error(s code, s argsJson)` | a failure, by [code](#error-codes) |
-| `Notice(s code, s argsJson)` | something that is not a failure but worth knowing, by [code](#notice-codes): a device or an application went or came back |
+| `Notice(s code, s argsJson)` | something that is not a failure but worth knowing, by [code](#notice-codes): a device or an application went or came back, or the session followed a new sample rate |
 
 The XML gives each argument's full shape.
 
@@ -282,7 +282,7 @@ Each is the `code` of an `Error` signal. Its arguments arrive by name in `argsJs
 
 ## Notice codes
 
-Each is the `code` of a `Notice` signal: something that happened under a running session and is not a failure. Nothing was refused and the session carries on. Its arguments arrive by name in `argsJson`, and every notice also names its block, as `block`. The window turns some of them into desktop notifications; a client may do the same, or show them its own way.
+Each is the `code` of a `Notice` signal: something that happened under a running session and is not a failure. Nothing was refused and the session carries on. Its arguments arrive by name in `argsJson`, and every notice also names its block, as `block`, which is empty for a notice about the whole session. The window turns some of them into desktop notifications; a client may do the same, or show them its own way.
 
 | Code | Arguments | Means |
 |---|---|---|
@@ -290,6 +290,7 @@ Each is the `code` of a `Notice` signal: something that happened under a running
 | `device.returned` | session, device | that device is back |
 | `capture.lost` | session, application | an Application source's application has no stream left to capture: it closed, or stopped playing |
 | `capture.regained` | session, application | that application is playing again, after a `capture.lost` |
+| `session.rateChanged` | session, rate | the audio system moved to another sample rate while the session ran, and the session now runs at it (`rate`, in hertz). There was a short gap, every block started afresh (a Time Shift lost what it held), and a Recorder at the session's rate went on in a new file. About the whole session: `block` is empty |
 
 A device or an application the person changes, and a default that moves, is a choice and never a notice.
 
