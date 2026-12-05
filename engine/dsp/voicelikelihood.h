@@ -56,8 +56,16 @@ public:
 /// model. The floor falls at once to the quietest frame and climbs 1 dB a
 /// second, so it finds the room's noise in the gaps between words.
 ///
-/// **Every constant here is a first guess.** They were set on reasoning and
-/// on synthetic signals, not on labelled speech.
+/// **Under a steady noise near its own level** a voice stands only a few
+/// decibels over that floor, so there the rhythm decides instead: a sound
+/// that moves like syllables over a noise that does not counts from a few
+/// decibels over its own gaps. Music on its own reads almost as before,
+/// as its gaps are no steady floor; in a voice's pauses over music that
+/// swells from quiet, though, the rule takes some swells for syllables.
+///
+/// **Every constant here is a first guess.** They were set on reasoning,
+/// on synthetic signals and on films' dialogue marked by their subtitles,
+/// not on speech labelled frame by frame.
 class LevelAndRhythm
 {
 public:
@@ -89,6 +97,22 @@ public:
     /// Open for this long, a sound also has to move by kLeastSwingDb.
     static constexpr std::uint32_t kSteadyFrames = 30; ///< 300 ms.
     static constexpr float kLeastSwingDb = 4.0f;
+    /// **Under a steady noise near the voice's level** a sound counts by
+    /// its rhythm: moving by kNoisySwingDb, where a steady noise moves by
+    /// half a decibel or less, it needs only kOpenInNoiseDb over the gaps
+    /// between its syllables, not kOpenAboveDb over the floor. The
+    /// likelihood is 0 at kNoiseFadeInDb and passes 0.5 at kOpenInNoiseDb.
+    static constexpr float kNoisySwingDb = 2.0f;
+    static constexpr float kOpenInNoiseDb = 5.0f;
+    static constexpr float kNoiseFadeInDb = 3.0f;
+    static constexpr float kNoiseFadeSpanDb = 2.0f * (kOpenInNoiseDb - kNoiseFadeInDb);
+    /// The gaps are the quietest frame of the last 300 ms. The rule holds
+    /// only while a quarter of those frames lie within kSteadyUnderDb of
+    /// the floor, so only over a steady noise: music stands over its floor
+    /// most of the time.
+    static constexpr std::size_t kRecentFrames = 30;
+    static constexpr std::size_t kNearFloorFrames = kRecentFrames / 4;
+    static constexpr float kSteadyUnderDb = 4.0f;
 
     /// Sizes the windows. Allocates: call it from prepare().
     void prepare(double sampleRate);
@@ -122,6 +146,8 @@ private:
     float m_lastBandDb = kLowestBandDb;
     float m_earlierBandDb = kLowestBandDb;
     std::uint32_t m_lastedFrames = 0;
+    std::array<float, kRecentFrames> m_recentDb{};
+    std::size_t m_recentNext = 0;
 };
 
 /// Which detector is listening.

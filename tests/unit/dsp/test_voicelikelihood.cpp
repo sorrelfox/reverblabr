@@ -117,6 +117,84 @@ private:
     return atLevel(std::move(out), -24.0f);
 }
 
+/// A buzz like a voiced vowel: the harmonics of a pitch that glides from
+/// syllable to syllable, falling 6 dB an octave, through two formants, in
+/// syllables of a fifth of a second with the same pauses.
+[[nodiscard]] Signal buzz(std::size_t frames, std::uint32_t seed)
+{
+    std::mt19937 random(seed);
+    std::uniform_real_distribution<float> level(-4.0f, 4.0f);
+    std::uniform_real_distribution<double> pitch(110.0, 150.0);
+    Biquad first;
+    Biquad second;
+    first.setCoefficients(designBiquad({FilterShape::BandPass, 700.0, 4.0, 0.0}, kTestSampleRate));
+    second.setCoefficients(designBiquad({FilterShape::BandPass, 1500.0, 4.0, 0.0}, kTestSampleRate));
+    Signal out(frames);
+    const std::size_t syllable = kSecond / 5;
+    double phase = 0.0;
+    double hz = 130.0;
+    float gain = 1.0f;
+    for (std::size_t frame = 0; frame < frames; ++frame) {
+        if (frame % syllable == 0) {
+            gain = dbToGain(level(random));
+            hz = pitch(random);
+        }
+        phase += 2.0 * std::numbers::pi * hz / kTestSampleRate;
+        double source = 0.0;
+        for (int harmonic = 1; harmonic * hz < 4000.0; ++harmonic) {
+            source += std::sin(harmonic * phase) / harmonic;
+        }
+        const double along = static_cast<double>(frame % syllable) / static_cast<double>(syllable);
+        const float envelope =
+            inPause(frame) ? 0.0f : static_cast<float>(0.5 - 0.5 * std::cos(2.0 * std::numbers::pi * along));
+        const auto sample = static_cast<float>(source);
+        out[frame] = (first.process(sample) + second.process(sample)) * envelope * gain;
+    }
+    return atLevel(std::move(out), -24.0f);
+}
+
+/// \a signal with \a noise under it, the noise set \a belowDb under the
+/// signal's level outside its pauses: 0 is a noise as loud as the voice.
+[[nodiscard]] Signal under(Signal signal, Signal noise, float belowDb)
+{
+    double energy = 0.0;
+    std::size_t counted = 0;
+    for (std::size_t n = 0; n < signal.size(); ++n) {
+        if (!inPause(n)) {
+            energy += static_cast<double>(signal[n]) * signal[n];
+            ++counted;
+        }
+    }
+    const float voiceDb = gainToDb(static_cast<float>(std::sqrt(energy / static_cast<double>(counted))));
+    noise = atLevel(std::move(noise), voiceDb - belowDb);
+    for (std::size_t n = 0; n < signal.size(); ++n) {
+        signal[n] += noise[n];
+    }
+    return signal;
+}
+
+/// Chords of harmonic tones, a new one every 700 ms that swells in from a
+/// third of its level: music that moves, with no syllables in it.
+[[nodiscard]] Signal chords(std::size_t frames)
+{
+    constexpr std::array<double, 4> kRoots{220.0, 261.6, 196.0, 293.7};
+    Signal out(frames);
+    const std::size_t chord = 7 * kSecond / 10;
+    for (std::size_t frame = 0; frame < frames; ++frame) {
+        const double root = kRoots[(frame / chord) % kRoots.size()];
+        const double t = static_cast<double>(frame) / kTestSampleRate;
+        double sum = 0.0;
+        for (const double ratio : {1.0, 1.25, 1.5}) {
+            for (int harmonic = 1; harmonic <= 6; ++harmonic) {
+                sum += std::sin(2.0 * std::numbers::pi * root * ratio * harmonic * t) / harmonic;
+            }
+        }
+        const double along = static_cast<double>(frame % chord) / static_cast<double>(chord);
+        out[frame] = static_cast<float>(sum * std::min(1.0, 0.33 + along * 3.0));
+    }
+    return atLevel(std::move(out), -24.0f);
+}
+
 [[nodiscard]] std::vector<float> framesOf(VoiceLikelihood &voice, const Signal &signal)
 {
     std::vector<float> frames;
@@ -327,6 +405,54 @@ TEST(LevelAndRhythmTest, ARoomUnderTheSyllablesStaysOutOfThePauses)
     const std::vector<float> frames = levelAndRhythm(signal);
     EXPECT_GT(voicedShare(frames, false), 0.7);
     EXPECT_LT(voicedShare(frames, true), 0.05);
+}
+
+TEST(LevelAndRhythmTest, SyllablesUnderASteadyNoiseNearTheirLevelAreStillHeard)
+{
+    // Under a noise this close the syllables stand a few decibels over the
+    // floor, under the level that opens alone; their rhythm has to carry
+    // them, and the noise in the pauses has none.
+    for (const float belowDb : {0.0f, 5.0f}) {
+        const std::vector<float> frames =
+            levelAndRhythm(under(syllables(30 * kSecond, 71), room(30 * kSecond, 0.0f, 8), belowDb));
+        std::cerr << "syllables, a room " << belowDb << " dB under: " << voicedShare(frames, false) * 100.0
+                  << " % heard, pauses " << voicedShare(frames, true) * 100.0 << " %\n";
+        // On level alone a tenth and under a third were heard.
+        EXPECT_GT(voicedShare(frames, false), belowDb == 0.0f ? 0.2 : 0.4) << belowDb << " dB under";
+        EXPECT_LT(voicedShare(frames, true), 0.02) << belowDb << " dB under";
+    }
+}
+
+TEST(LevelAndRhythmTest, AVoicedBuzzUnderAFanAsLoudAsItIsStillHeard)
+{
+    // The case that left it blind: a voice under a fan as loud as itself.
+    const std::size_t frames = 30 * kSecond;
+    for (const auto &[noise, name] :
+         {std::pair{room(frames, 0.0f, 9), "room"}, std::pair{whiteNoise(frames, 1.0f, 10), "white noise"}}) {
+        const std::vector<float> heard = levelAndRhythm(under(buzz(frames, 72), noise, 0.0f));
+        std::cerr << "buzz, " << name << " as loud: " << voicedShare(heard, false) * 100.0 << " % heard, pauses "
+                  << voicedShare(heard, true) * 100.0 << " %\n";
+        // On level alone, a sixth under the room and a third under the hiss.
+        EXPECT_GT(voicedShare(heard, false), 0.35) << name;
+        EXPECT_LT(voicedShare(heard, true), 0.02) << name;
+    }
+}
+
+TEST(LevelAndRhythmTest, TheRhythmRuleStaysOutOfThePausesOverMusic)
+{
+    // A voice over a film's score. The chords swell in every 700 ms, which
+    // teaches the floor a level well under them, and in the pauses the
+    // swing still holds the syllables' rhythm. Music with a beat passes on
+    // level alone, about a fifth of these pauses; the rhythm must not add
+    // much to that. Only over a floor the sound keeps coming back to does
+    // it count, and without that check nearly half the pauses read voiced.
+    for (const float belowDb : {5.0f, 10.0f}) {
+        const std::vector<float> frames =
+            levelAndRhythm(under(syllables(30 * kSecond, 73), chords(30 * kSecond), belowDb));
+        std::cerr << "syllables, chords " << belowDb << " dB under: " << voicedShare(frames, false) * 100.0
+                  << " % heard, pauses " << voicedShare(frames, true) * 100.0 << " %\n";
+        EXPECT_LT(voicedShare(frames, true), 0.3) << belowDb << " dB under";
+    }
 }
 
 TEST(LevelAndRhythmTest, ItIsAboutAsCheapAsAMeter)

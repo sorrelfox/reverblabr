@@ -42,6 +42,8 @@ void LevelAndRhythm::reset() noexcept RB_NONBLOCKING
     m_lastBandDb = kLowestBandDb;
     m_earlierBandDb = kLowestBandDb;
     m_lastedFrames = 0;
+    m_recentDb.fill(kNoFloorDb);
+    m_recentNext = 0;
 }
 
 float LevelAndRhythm::closeFrame() noexcept RB_NONBLOCKING
@@ -57,6 +59,8 @@ float LevelAndRhythm::closeFrame() noexcept RB_NONBLOCKING
     // sides of it are known to be sound.
     if (m_earlierBandDb > kLowestBandDb && m_lastBandDb > kLowestBandDb && bandDb > kLowestBandDb) {
         m_floorDb = m_lastBandDb < m_floorDb ? m_lastBandDb : m_floorDb + kFloorClimbDb;
+        m_recentDb[m_recentNext] = m_lastBandDb;
+        m_recentNext = (m_recentNext + 1) % kRecentFrames;
     }
     m_earlierBandDb = m_lastBandDb;
     m_lastBandDb = bandDb;
@@ -70,10 +74,29 @@ float LevelAndRhythm::closeFrame() noexcept RB_NONBLOCKING
     m_swing.push(moved);
     m_lastedFrames = aboveDb >= kOpenAboveDb ? std::min(m_lastedFrames + 1, kSteadyFrames) : 0;
 
-    if (share < kLeastBandShare || (m_lastedFrames >= kSteadyFrames && m_swing.level() < kLeastSwingDb)) {
+    if (share < kLeastBandShare) {
         return 0.0f;
     }
-    return std::clamp((aboveDb - kFadeInDb) / kFadeSpanDb, 0.0f, 1.0f);
+    const float swing = m_swing.level();
+    const float onLevel = m_lastedFrames >= kSteadyFrames && swing < kLeastSwingDb
+        ? 0.0f
+        : std::clamp((aboveDb - kFadeInDb) / kFadeSpanDb, 0.0f, 1.0f);
+    // **Under a steady noise near the voice's level, the rhythm carries
+    // it.** The noise fills the gaps between syllables, so the voice stands
+    // only a few decibels over the floor, and the rule above never sees it.
+    // It still moves at the rate of syllables, which a steady noise hardly
+    // does. Its gaps keep coming back down to the floor: a quarter of the
+    // last kRecentFrames lie within kSteadyUnderDb of it. Music and a
+    // film's mix touch their floor now and then, at a swell or a cut, and
+    // in between stand well over it, so this rule stays out of them.
+    const float floorDb = m_floorDb;
+    const auto nearFloor = static_cast<std::size_t>(
+        std::ranges::count_if(m_recentDb, [floorDb](float recentDb) { return recentDb - floorDb <= kSteadyUnderDb; }));
+    const float gapsDb = std::max(*std::ranges::min_element(m_recentDb), floorDb);
+    const float inNoise = nearFloor >= kNearFloorFrames && swing >= kNoisySwingDb
+        ? std::clamp((bandDb - gapsDb - kNoiseFadeInDb) / kNoiseFadeSpanDb, 0.0f, 1.0f)
+        : 0.0f;
+    return std::max(onLevel, inNoise);
 }
 
 void VoiceLikelihood::prepare(double sampleRate, std::unique_ptr<VoiceModel> model)
