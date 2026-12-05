@@ -103,11 +103,13 @@ fi
 step "building Reverblabr $version"
 # As the Fedora package, but without the panel widget and the all-users
 # helper, which an AppImage can't install (ADR-0037), and without the tests,
-# which the release runs from the tarball on its own.
+# which the release runs from the tarball on its own. No build-folder hosts
+# either (RB_BUILD_TREE_HOSTS): launch names the AppImage's own.
 quiet cmake -S "$src" -B "$work/build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DBUILD_TESTING=OFF \
+    -DRB_BUILD_TREE_HOSTS=OFF \
     -DRB_BUILD_HANDBOOK=ON \
     -DRB_BUILD_SPEECH_DENOISE=ON \
     -DRB_BUILD_CLAP=ON \

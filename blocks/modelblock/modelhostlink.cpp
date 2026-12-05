@@ -52,10 +52,12 @@ constexpr std::size_t kMostCrashes = 3;
 /// How often the watch looks, between events.
 constexpr int kLookMs = 100;
 
+#ifdef RB_MODEL_HOST_BUILT
 [[nodiscard]] bool isExecutable(const std::string &path)
 {
     return ::access(path.c_str(), X_OK) == 0;
 }
+#endif
 
 /// Whether \a fd has something to read within \a ms.
 [[nodiscard]] bool readable(int fd, int ms)
@@ -72,7 +74,13 @@ std::string defaultModelHostProgram()
         return chosen;
     }
     const std::string installed{RB_MODEL_HOST_INSTALLED};
-    return isExecutable(installed) ? installed : std::string{RB_MODEL_HOST_BUILT};
+#ifdef RB_MODEL_HOST_BUILT
+    // A build run where it stands; a package has no such path (RB_BUILD_TREE_HOSTS).
+    if (!isExecutable(installed)) {
+        return RB_MODEL_HOST_BUILT;
+    }
+#endif
+    return installed;
 }
 
 model::Description inspectFolder(const std::string &program, const std::string &folder)

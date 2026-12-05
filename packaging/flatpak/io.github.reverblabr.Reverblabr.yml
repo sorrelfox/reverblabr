@@ -243,6 +243,8 @@ modules:
       - -DCMAKE_INSTALL_LIBDIR=lib
       - -DCMAKE_BUILD_TYPE=Release
       - -DBUILD_TESTING=OFF
+      # The installed hosts only, never the build folder's.
+      - -DRB_BUILD_TREE_HOSTS=OFF
       - -DRB_BUILD_HANDBOOK=ON
       - -DRB_BUILD_SPEECH_DENOISE=ON
       - -DRB_BUILD_CLAP=ON

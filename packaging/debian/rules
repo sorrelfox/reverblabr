@@ -29,10 +29,13 @@ endif
 # block's H.264 is whatever encoder the installed FFmpeg can use, found at
 # run time (docs/adr/0027). No more than two programs link at once: with
 # link-time optimisation the link of a large test program can take over
-# 4 GB, and four at once went over 12 GB on a 4-core builder.
+# 4 GB, and four at once went over 12 GB on a 4-core builder. The programs
+# start the installed plugin and model hosts only, never ones in the build
+# folder, a temporary folder any user can write to (RB_BUILD_TREE_HOSTS).
 override_dh_auto_configure:
 	dh_auto_configure -- \
 		-DBUILD_TESTING=$(TESTING) \
+		-DRB_BUILD_TREE_HOSTS=OFF \
 		-DCMAKE_JOB_POOLS=link=2 \
 		-DCMAKE_JOB_POOL_LINK=link \
 		-DCMAKE_COMPILE_WARNING_AS_ERROR=OFF \
@@ -56,7 +59,7 @@ override_dh_auto_test:
 ifeq ($(TESTING),ON)
 	cd debian/build && LC_ALL=en_US.UTF-8 QT_QPA_PLATFORM=offscreen \
 		ctest --output-on-failure $(addprefix -j,$(patsubst parallel=%,%,$(filter parallel=%,$(DEB_BUILD_OPTIONS)))) \
-		-R '^((rt|dsp|blocks|graph|record|plugin|helper|notify|ctl\.Lookup)\.|plasmoid\.package$$)' \
+		-R '^((rt|dsp|blocks|graph|record|plugin|helper|notify|ctl\.Lookup|pw\.HostLookup)\.|plasmoid\.package$$)' \
 		-E 'Costs?(LessThan|Little|Under|NoMore|Nothing)|FitQuantum'
 endif
 

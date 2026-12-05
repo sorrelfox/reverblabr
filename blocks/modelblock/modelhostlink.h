@@ -20,7 +20,8 @@ namespace rb::blocks
 
 /// The reverblabr-model-host executable: `REVERBLABR_MODEL_HOST` when it is
 /// set, the installed one when it is there, and the one in the build tree
-/// otherwise.
+/// otherwise, in a build made with RB_BUILD_TREE_HOSTS (a package is not:
+/// it names the installed one only).
 [[nodiscard]] std::string defaultModelHostProgram();
 
 /// **What \a folder holds, as the host reads it**: a short process of its

@@ -411,11 +411,16 @@ if(RB_BUILD_AUTH_HELPER)
     target_link_libraries(reverblabr-ui PRIVATE KF6::AuthCore)
 endif()
 target_compile_definitions(reverblabr-ui PRIVATE REVERBLABR_KAUTH=$<BOOL:${RB_BUILD_AUTH_HELPER}>)
-# Where the program is that reads a Model block's folder (ADR-0031).
+# Where the program is that reads a Model block's folder (ADR-0031): the
+# build's only where RB_BUILD_TREE_HOSTS lets it be (off in packages).
 target_compile_definitions(reverblabr-ui PRIVATE
     RB_MODEL_HOST_INSTALLED="${KDE_INSTALL_FULL_LIBEXECDIR}/reverblabr-model-host"
-    RB_MODEL_HOST_BUILT="$<$<BOOL:${RB_BUILD_MODEL_BLOCK}>:$<TARGET_FILE:reverblabr-model-host>>"
 )
+if(RB_BUILD_TREE_HOSTS AND RB_BUILD_MODEL_BLOCK)
+    target_compile_definitions(reverblabr-ui PRIVATE
+        RB_MODEL_HOST_BUILT="$<TARGET_FILE:reverblabr-model-host>"
+    )
+endif()
 if(TARGET Qt6::WaylandClientPrivate)
     target_link_libraries(reverblabr-ui PRIVATE Qt6::WaylandClientPrivate)
     target_compile_definitions(reverblabr-ui PRIVATE REVERBLABR_WAYLAND_WINDOW_MENU=1)

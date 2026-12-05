@@ -58,11 +58,16 @@ target_link_libraries(reverblabr-pw
     PRIVATE reverblabr-pluginproto PkgConfig::PIPEWIRE
 )
 # Where the plugin host is (ADR-0014): installed, and in the build tree for a
-# build run where it stands, unless REVERBLABR_PLUGIN_HOST says otherwise.
+# build run where it stands (RB_BUILD_TREE_HOSTS, off in packages), unless
+# REVERBLABR_PLUGIN_HOST says otherwise.
 target_compile_definitions(reverblabr-pw PRIVATE
     RB_PLUGIN_HOST_INSTALLED="${KDE_INSTALL_FULL_LIBEXECDIR}/reverblabr-plugin-host"
-    RB_PLUGIN_HOST_BUILT="$<TARGET_FILE:reverblabr-plugin-host>"
 )
+if(RB_BUILD_TREE_HOSTS)
+    target_compile_definitions(reverblabr-pw PRIVATE
+        RB_PLUGIN_HOST_BUILT="$<TARGET_FILE:reverblabr-plugin-host>"
+    )
+endif()
 # The connection, the registry mirror and the inventory watcher are QObjects,
 # so moc runs here.
 set_target_properties(reverblabr-pw PROPERTIES AUTOMOC ON AUTORCC OFF)

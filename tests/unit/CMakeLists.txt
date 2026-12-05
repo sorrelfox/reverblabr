@@ -297,6 +297,7 @@ rb_add_gtest(reverblabr-pw-test
         pw/sessionblocks.cpp
         pw/sessionblocks.h
         pw/test_feedbackguard.cpp
+        pw/test_hostlookup.cpp
         pw/test_inventory.cpp
         pw/test_sessionprocessor.cpp
         pw/test_version.cpp
@@ -308,6 +309,19 @@ set_target_properties(reverblabr-pw-test PROPERTIES AUTOMOC OFF AUTORCC OFF)
 # Graphs written out the way pw-dump writes them, for devices no test
 # machine has.
 target_compile_definitions(reverblabr-pw-test PRIVATE RB_PW_GRAPHS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/pw/graphs")
+# Where the plugin and model hosts are looked for, which a package's build
+# (RB_BUILD_TREE_HOSTS off) keeps to the installed ones.
+target_compile_definitions(reverblabr-pw-test PRIVATE
+    RB_TEST_BUILD_TREE_HOSTS=$<BOOL:${RB_BUILD_TREE_HOSTS}>
+    RB_TEST_PLUGIN_HOST_INSTALLED="${KDE_INSTALL_FULL_LIBEXECDIR}/reverblabr-plugin-host"
+    RB_TEST_PLUGIN_HOST_BUILT="$<TARGET_FILE:reverblabr-plugin-host>"
+)
+if(RB_BUILD_MODEL_BLOCK)
+    target_compile_definitions(reverblabr-pw-test PRIVATE
+        RB_TEST_MODEL_HOST_INSTALLED="${KDE_INSTALL_FULL_LIBEXECDIR}/reverblabr-model-host"
+        RB_TEST_MODEL_HOST_BUILT="$<TARGET_FILE:reverblabr-model-host>"
+    )
+endif()
 
 # What the all-users helper does as root, whether KAuth is here or not.
 rb_add_gtest(reverblabr-helper-test

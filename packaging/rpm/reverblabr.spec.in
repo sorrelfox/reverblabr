@@ -125,8 +125,10 @@ and a command-line tool runs and changes them from a terminal or a script.
 # block's H.264 is not a dependency: it is whatever encoder the installed
 # FFmpeg can use, found at run time (Cisco's openh264, which Fedora installs
 # from Cisco's repository, RPM Fusion's FFmpeg, or a graphics driver), and
-# the block says so when there is none (ADR-0027).
-%cmake_kf6 -DBUILD_TESTING=ON -DCMAKE_COMPILE_WARNING_AS_ERROR=OFF -DRB_BUILD_HANDBOOK=ON -DRB_BUILD_BROADCAST=ON -DRB_BUILD_LIVESTREAM=ON -DRB_BUILD_VST3=ON -DRB_BUILD_MODEL_BLOCK=ON
+# the block says so when there is none (ADR-0027). The programs start the
+# installed plugin and model hosts only, never ones in this build's folder
+# (RB_BUILD_TREE_HOSTS).
+%cmake_kf6 -DBUILD_TESTING=ON -DCMAKE_COMPILE_WARNING_AS_ERROR=OFF -DRB_BUILD_TREE_HOSTS=OFF -DRB_BUILD_HANDBOOK=ON -DRB_BUILD_BROADCAST=ON -DRB_BUILD_LIVESTREAM=ON -DRB_BUILD_VST3=ON -DRB_BUILD_MODEL_BLOCK=ON
 %cmake_build
 
 
@@ -143,10 +145,10 @@ and a command-line tool runs and changes them from a terminal or a script.
 desktop-file-validate %{buildroot}%{_kf6_datadir}/applications/io.github.reverblabr.Reverblabr.desktop
 appstreamcli validate --no-net %{buildroot}%{_metainfodir}/io.github.reverblabr.Reverblabr.metainfo.xml
 # The tests of the engine's layers, which run offline: real-time, DSP,
-# blocks, graph, recording, plugins, notifications, the helper's action and
-# the command line's lookups, and the panel widget's package. A build root
-# has no PipeWire, no session bus, no display and no git repository, so the
-# rest (pw, bus, ctl's daemon tests, qml, the panel widget's list and
+# blocks, graph, recording, plugins, notifications, the helper's action,
+# the command line's lookups, where the plugin and model hosts are looked
+# for, and the panel widget's package. A build root has no PipeWire, no
+# session bus, no display and no git repository, so the rest (pw's others, bus, ctl's daemon tests, qml, the panel widget's list and
 # representations, i18n, tools, cmake) run in the project's own CI instead. The
 # cost tests ("costs less than N %% of a core") hold the code to the
 # developer's machine, and a builder is slower and busier than that. A few
@@ -154,7 +156,7 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/io.github.reverblabr.
 # miss once, so a test that fails is run again, up to three times in all.
 export LC_ALL=en_US.UTF-8
 export QT_QPA_PLATFORM=offscreen
-%ctest --repeat until-pass:3 -R '^((rt|dsp|blocks|graph|record|plugin|helper|notify|ctl\.Lookup)\.|plasmoid\.package$)' \
+%ctest --repeat until-pass:3 -R '^((rt|dsp|blocks|graph|record|plugin|helper|notify|ctl\.Lookup|pw\.HostLookup)\.|plasmoid\.package$)' \
        -E 'Costs?(LessThan|Little|Under|NoMore)|FitQuantum'
 
 

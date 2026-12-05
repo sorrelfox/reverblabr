@@ -33,10 +33,15 @@ rb_add_block(modelblock
 
 if(RB_BUILD_MODEL_BLOCK)
     target_compile_definitions(reverblabr-blocks PUBLIC RB_HAVE_MODEL_BLOCK)
-    # Where its host is, installed or in the build (ADR-0031).
+    # Where its host is, installed or in the build (ADR-0031); the build's
+    # only where RB_BUILD_TREE_HOSTS lets it be (off in packages).
     target_compile_definitions(reverblabr-blocks PRIVATE
         RB_MODEL_HOST_INSTALLED="${KDE_INSTALL_FULL_LIBEXECDIR}/reverblabr-model-host"
-        RB_MODEL_HOST_BUILT="$<TARGET_FILE:reverblabr-model-host>"
     )
+    if(RB_BUILD_TREE_HOSTS)
+        target_compile_definitions(reverblabr-blocks PRIVATE
+            RB_MODEL_HOST_BUILT="$<TARGET_FILE:reverblabr-model-host>"
+        )
+    endif()
     target_link_libraries(reverblabr-blocks PUBLIC reverblabr-modelproto)
 endif()

@@ -113,6 +113,8 @@ Where the system allows it, the test also runs in a PID namespace of its own (`u
 
 Which engine a window gets: the daemon's when the session bus can start it, otherwise its own, with a banner explaining why. A build tree that hasn't been installed has no activation file on your session bus, so `build/debug/bin/reverblabr` runs the engine in the window. `--in-process` skips asking the bus, and it's what to use while working on the engine itself, because an installed `reverblabrd` is otherwise what a build-tree window would reach, not the engine you just built. The `bus.reach.*` tests check that choice on four private buses.
 
+The plugin host and the model host are found the same way round: the installed one when there is one, otherwise the one in the build tree, unless `REVERBLABR_PLUGIN_HOST` or `REVERBLABR_MODEL_HOST` names another. The build tree's is there only while the CMake option `RB_BUILD_TREE_HOSTS` is on, as it is by default. Every package's recipe turns it off, so a packaged program starts the installed hosts only and carries no path of its build folder ([Packaging](../packaging/README.md#the-plugin-host)); `pw.HostLookup.*` checks both ways.
+
 To try the window on the daemon without installing anything, give both the same private bus and a scratch home:
 
 ```sh

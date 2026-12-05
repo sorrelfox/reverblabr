@@ -23,7 +23,8 @@ namespace rb::pw
 
 /// The reverblabr-plugin-host executable: `REVERBLABR_PLUGIN_HOST` when it
 /// is set, the installed one when it is there, and the one in the build tree
-/// otherwise.
+/// otherwise, in a build made with RB_BUILD_TREE_HOSTS (a package is not:
+/// it names the installed one only).
 [[nodiscard]] QString defaultPluginHostProgram();
 
 /// Which plugin a host is to run, and where the host is.

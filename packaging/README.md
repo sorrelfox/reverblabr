@@ -77,6 +77,8 @@ The widget talks to the background engine, so it is no use without it. A package
 
 `reverblabr-model-host`, in the same folder, runs a Model block's model in a process of its own ([ADR-0031](../docs/adr/0031-model-block.md)). It is built when the build finds ONNX Runtime (`onnxruntime-devel`), and it is the only program that links it. `-DRB_BUILD_MODEL_BLOCK=ON` makes ONNX Runtime a requirement. No model is packaged.
 
+**A package sets `-DRB_BUILD_TREE_HOSTS=OFF`.** It is on by default, so that a build run where it stands, before it is installed, starts the hosts in its build tree when none is installed. With it off, the window and the engine start the installed hosts only (or the ones `REVERBLABR_PLUGIN_HOST` and `REVERBLABR_MODEL_HOST` name), and the programs carry no path of the build folder, which in a package's build is gone, or a temporary folder any user can write to. Every recipe in this folder sets it; the test `pw.HostLookup.*` checks the lookup each build makes.
+
 ## The all-users helper
 
 Built when KF6Auth is found. Its four files are the `authhelper` install component, listed in [docs/development.md](../docs/development.md#trying-the-all-users-helper). They are what lets Reverblabr make virtual devices for every user after asking for an administrator's password.

@@ -55,7 +55,13 @@ QString defaultPluginHostProgram()
         return chosen;
     }
     const QString installed = QStringLiteral(RB_PLUGIN_HOST_INSTALLED);
-    return QFileInfo(installed).isExecutable() ? installed : QStringLiteral(RB_PLUGIN_HOST_BUILT);
+#ifdef RB_PLUGIN_HOST_BUILT
+    // A build run where it stands; a package has no such path (RB_BUILD_TREE_HOSTS).
+    if (!QFileInfo(installed).isExecutable()) {
+        return QStringLiteral(RB_PLUGIN_HOST_BUILT);
+    }
+#endif
+    return installed;
 }
 
 class PluginHostProcess::Private

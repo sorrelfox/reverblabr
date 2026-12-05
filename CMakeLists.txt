@@ -230,6 +230,16 @@ elseif(NOT RB_BUILD_LIVESTREAM)
     message(STATUS "The Live Stream block will not be built: RB_BUILD_LIVESTREAM is off.")
 endif()
 
+# **The hosts in the build tree** (ADR-0014, ADR-0031): a build that is run
+# where it stands, before it is installed, starts the plugin host and the
+# model host it built when no installed one is there. A package turns this
+# off: its build folder is gone, or is a temporary folder any user can write
+# to, so a packaged program carries no build path and starts only the
+# installed hosts (or the ones REVERBLABR_PLUGIN_HOST and
+# REVERBLABR_MODEL_HOST name).
+option(RB_BUILD_TREE_HOSTS "Let a build that is not installed start the plugin and model hosts from its build tree (turn off for packages)" ON)
+add_feature_info(BuildTreeHosts RB_BUILD_TREE_HOSTS "the plugin and model hosts are also looked for in the build tree (off in packages)")
+
 if(BUILD_TESTING)
     find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Test QuickTest)
     find_package(GTest REQUIRED)

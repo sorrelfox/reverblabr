@@ -66,7 +66,8 @@ public:
     /// Looks again, for a folder whose files have changed.
     Q_INVOKABLE void refresh();
 
-    /// The program: `REVERBLABR_MODEL_HOST`, the installed one, or the built.
+    /// The program: `REVERBLABR_MODEL_HOST`, the installed one, or the built
+    /// one where RB_BUILD_TREE_HOSTS lets it be (not in a package).
     [[nodiscard]] static QString program();
 
 Q_SIGNALS:
