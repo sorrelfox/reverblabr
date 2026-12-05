@@ -46,6 +46,16 @@ endif()
 if(RB_BUILD_VST3)
     target_sources(reverblabr-pluginhost-formats PRIVATE vst3module.cpp vst3module.h vst3plugin.cpp vst3plugin.h)
     target_link_libraries(reverblabr-pluginhost-formats PUBLIC Vst3Sdk::Interfaces ${CMAKE_DL_LIBS})
+    # **A VST3 plugin's objects are another library's**, built with its own
+    # compiler and flags, often without the type information the
+    # UndefinedBehaviorSanitizer's vptr check compares against. Every call
+    # into one of them then reads as a call on an object of the wrong type
+    # (it was the first call into LSP's compressor), though it is the call
+    # the format is made of. Everything that talks to the plugins leaves the
+    # vptr check out; the rest of the sanitizer stays.
+    if("undefined" IN_LIST ECM_ENABLE_SANITIZERS)
+        target_compile_options(reverblabr-pluginhost-formats PUBLIC -fno-sanitize=vptr)
+    endif()
 endif()
 set_target_properties(reverblabr-pluginhost-formats PROPERTIES AUTOMOC OFF AUTORCC OFF)
 
