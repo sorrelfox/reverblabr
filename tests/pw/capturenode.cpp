@@ -50,9 +50,18 @@ struct PortMeter {
     // of x·cos(wn) and x·sin(wn) over a window is the Fourier coefficient at
     // that frequency, and needs no samples kept. The phase belongs to the
     // data thread; the sums are read by whoever measures.
+    //
+    // **Only the data thread writes the sums, starting them over itself**
+    // when a cycle belongs to a newer window than they do. When the measuring
+    // thread cleared them, a cycle still adding up the window before (read,
+    // add, write back) could write its old total back over the clearing,
+    // and the next window then read the last frequency measured as this one:
+    // the application's 1 kHz on the right, measured as the microphone's
+    // tone there, at anything up to its full level.
     std::atomic<double> toneCos{0.0};
     std::atomic<double> toneSin{0.0};
     std::atomic<std::uint64_t> toneSamples{0};
+    std::atomic<std::uint64_t> toneSumsWindow{0}; // the window the sums belong to
     double tonePhase = 0.0;
 };
 
@@ -72,6 +81,10 @@ struct CaptureNode::Impl {
     /// Radians per sample of the frequency measureTone() is looking for,
     /// zero when nobody has asked for one.
     std::atomic<double> toneStep{0.0};
+    /// Which measureTone() window is open, counted from 1. Set after the
+    /// step, so a cycle that sees a window sees its step (or the zero that
+    /// closed it).
+    std::atomic<std::uint64_t> toneWindow{0};
 
     static void onProcess(void *data, spa_io_position *position)
     {
@@ -86,6 +99,8 @@ struct CaptureNode::Impl {
             }
             self->expectedPosition = at + frames;
         }
+        const std::uint64_t toneWindow = self->toneWindow.load(std::memory_order_acquire);
+        const double toneStep = self->toneStep.load(std::memory_order_acquire);
         for (const auto &meter : self->meters) {
             const auto *samples = static_cast<const float *>(pw_filter_get_dsp_buffer(meter->port, frames));
             if (meter->resetHistory.exchange(false, std::memory_order_acquire)) {
@@ -98,7 +113,6 @@ struct CaptureNode::Impl {
             }
             float peak = 0.0f;
             float residual = 0.0f;
-            const double toneStep = self->toneStep.load(std::memory_order_relaxed);
             double toneCos = 0.0;
             double toneSin = 0.0;
             double phase = meter->tonePhase;
@@ -125,11 +139,18 @@ struct CaptureNode::Impl {
                 // The phase carries on across cycles, so a window can be any
                 // length and still measure the same frequency.
                 meter->tonePhase = std::fmod(phase, 2.0 * std::numbers::pi);
-                meter->toneCos.store(meter->toneCos.load(std::memory_order_relaxed) + toneCos,
-                                     std::memory_order_relaxed);
-                meter->toneSin.store(meter->toneSin.load(std::memory_order_relaxed) + toneSin,
-                                     std::memory_order_relaxed);
-                meter->toneSamples.fetch_add(frames, std::memory_order_relaxed);
+                if (meter->toneSumsWindow.load(std::memory_order_relaxed) == toneWindow) {
+                    meter->toneCos.store(meter->toneCos.load(std::memory_order_relaxed) + toneCos,
+                                         std::memory_order_relaxed);
+                    meter->toneSin.store(meter->toneSin.load(std::memory_order_relaxed) + toneSin,
+                                         std::memory_order_relaxed);
+                    meter->toneSamples.fetch_add(frames, std::memory_order_relaxed);
+                } else {
+                    meter->toneCos.store(toneCos, std::memory_order_relaxed);
+                    meter->toneSin.store(toneSin, std::memory_order_relaxed);
+                    meter->toneSamples.store(frames, std::memory_order_relaxed);
+                    meter->toneSumsWindow.store(toneWindow, std::memory_order_release);
+                }
             }
             raiseTo(meter->peak, peak);
             raiseTo(meter->residual, residual);
@@ -140,7 +161,9 @@ struct CaptureNode::Impl {
             meter->samples.fetch_add(frames, std::memory_order_relaxed);
             meter->ran.store(true, std::memory_order_relaxed);
         }
-        self->cycles.fetch_add(1, std::memory_order_relaxed);
+        // Release, so that measureTone(), having seen the count go up, also
+        // sees the sums the cycle wrote.
+        self->cycles.fetch_add(1, std::memory_order_release);
     }
 };
 
@@ -297,17 +320,26 @@ std::map<std::string, double> CaptureNode::measureTone(double hz, std::chrono::m
     // can each be measured on their own, which is how "summed exactly" is
     // something a test can say.
     constexpr double kRate = 48000.0;
-    for (const auto &meter : m_impl->meters) {
-        meter->toneCos.store(0.0);
-        meter->toneSin.store(0.0);
-        meter->toneSamples.store(0);
-    }
-    m_impl->toneStep.store(2.0 * std::numbers::pi * hz / kRate, std::memory_order_relaxed);
+    // **A new window, not cleared sums**: the data thread starts the sums
+    // over at its first cycle in it (see PortMeter).
+    m_impl->toneStep.store(2.0 * std::numbers::pi * hz / kRate, std::memory_order_release);
+    const std::uint64_t window = m_impl->toneWindow.fetch_add(1, std::memory_order_acq_rel) + 1;
     std::this_thread::sleep_for(duration);
-    m_impl->toneStep.store(0.0, std::memory_order_relaxed);
+    m_impl->toneStep.store(0.0, std::memory_order_release);
+    // A cycle that began inside the window may still be adding to it; two
+    // more cycles and it has. A capture nothing is linked to has no cycles
+    // to wait for, so the wait is bounded.
+    const std::uint64_t cyclesAtTheEnd = m_impl->cycles.load();
+    const auto giveUp = std::chrono::steady_clock::now() + 100ms;
+    while (m_impl->cycles.load() < cyclesAtTheEnd + 2 && std::chrono::steady_clock::now() < giveUp) {
+        std::this_thread::sleep_for(1ms);
+    }
 
     std::map<std::string, double> result;
     for (const auto &meter : m_impl->meters) {
+        if (meter->toneSumsWindow.load(std::memory_order_acquire) != window) {
+            continue; // not a cycle of this window reached this port
+        }
         const std::uint64_t samples = meter->toneSamples.load();
         if (samples == 0) {
             continue;
