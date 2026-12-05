@@ -36,6 +36,8 @@ There is one for each Fedora: the file ending in `.fc44.x86_64.rpm` is for Fedor
 sudo dnf install ./reverblabr-*.fc$(rpm -E %fedora).x86_64.rpm
 ```
 
+dnf ends with `Warning: skipped OpenPGP checks for 1 package from repository: @commandline`. That is expected: the package is not signed with a key, and a download is checked as [Checking a download](#checking-a-download) says instead.
+
 After an upgrade to a newer Fedora, install the newer Fedora's package the same way.
 
 What it needs comes from Fedora's own repositories. It also recommends `openh264`, Cisco's H.264 encoder, for the Live Stream block's video; `layer-shell-qt`, for the windows that float over other programs; and `polkit`, for the password prompt of devices for all users.
