@@ -468,6 +468,8 @@ rb_add_gtest(reverblabr-app-test
 # Qt has no public call for that.
 find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS GuiPrivate)
 target_link_libraries(reverblabr-app-test PRIVATE Qt6::GuiPrivate)
+# The appearance test reads which control style is chosen.
+target_link_libraries(reverblabr-app-test PRIVATE Qt6::QuickControls2)
 # The desktop entry, whose actions and icon the launch and icon tests read.
 target_compile_definitions(reverblabr-app-test PRIVATE
     RB_DESKTOP_FILE="${PROJECT_SOURCE_DIR}/app/io.github.reverblabr.Reverblabr.desktop")

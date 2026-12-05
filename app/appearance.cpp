@@ -183,7 +183,15 @@ QString Appearance::styleFor(Mode mode)
 
 void Appearance::useStyleFor(Mode mode)
 {
-    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
+    // **The environment's style only when following the system.** A
+    // desktop theme can name a control style for every program in the
+    // session (Plasma's Union does, in an environment.d file), and under it
+    // the Reverblabr appearances lost their own controls: tabs, buttons and
+    // fields drawn at the theme's sizes inside a layout made for ours,
+    // their labels cut off. In a Reverblabr appearance the controls are
+    // part of the design, so they are ours whatever the session says;
+    // following the system, the session's choice is the system's.
+    if (mode != FollowSystem || qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
         QQuickStyle::setStyle(styleFor(mode));
     }
     if (!ownStyle()) {

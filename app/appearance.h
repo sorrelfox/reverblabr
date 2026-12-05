@@ -94,9 +94,11 @@ public:
     /// cannot change the style of a window that is already open.
     [[nodiscard]] static QString styleFor(Mode mode);
 
-    /// Picks the control style for a mode, unless the environment already
-    /// names one (`QT_QUICK_CONTROLS_STYLE`), and sets text to be drawn as
-    /// that style expects. For the start of the application, before there
+    /// Picks the control style for a mode, and sets text to be drawn as
+    /// that style expects. A style the environment names
+    /// (`QT_QUICK_CONTROLS_STYLE`, which a desktop theme may set for the
+    /// whole session) is kept only for *Follow system*: the Reverblabr
+    /// appearances always draw with their own. For the start of the application, before there
     /// is a QML engine.
     static void useStyleFor(Mode mode);
 

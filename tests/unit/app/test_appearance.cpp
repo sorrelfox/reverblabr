@@ -15,6 +15,7 @@
 #include <QFontInfo>
 #include <QGuiApplication>
 #include <QKeySequence>
+#include <QQuickStyle>
 #include <QScreen>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -209,6 +210,36 @@ TEST(AppearanceTest, TheDesignsFontIsTheApplicationsAndFollowingTheSystemGivesIt
 
     appearance->setMode(ui::Appearance::FollowSystem);
     EXPECT_EQ(QGuiApplication::font(), desktops);
+}
+
+TEST(AppearanceTest, ADesktopWideControlStyleDoesNotReplaceTheDesigns)
+{
+    // **A desktop theme can name a control style for the whole session**
+    // (Plasma's Union does, in an environment.d file). The Reverblabr
+    // appearances keep their own controls under it, whose sizes the window
+    // is laid out for; following the system takes the session's.
+    application();
+    const QByteArray before = qgetenv("QT_QUICK_CONTROLS_STYLE");
+    qputenv("QT_QUICK_CONTROLS_STYLE", "org.kde.union");
+
+    ui::Appearance::useStyleFor(ui::Appearance::ReverblabrDark);
+    EXPECT_EQ(QQuickStyle::name(), ui::Appearance::styleName);
+    EXPECT_TRUE(ui::Appearance::ownStyle());
+    ui::Appearance::useStyleFor(ui::Appearance::ReverblabrLight);
+    EXPECT_EQ(QQuickStyle::name(), ui::Appearance::styleName);
+
+    // Following the system: the session's choice, not Breeze's controls.
+    // The earlier choice cleared first, as a new process starts.
+    QQuickStyle::setStyle(QString());
+    ui::Appearance::useStyleFor(ui::Appearance::FollowSystem);
+    EXPECT_EQ(QQuickStyle::name(), u"org.kde.union"_s);
+    EXPECT_FALSE(ui::Appearance::ownStyle());
+
+    if (before.isNull()) {
+        qunsetenv("QT_QUICK_CONTROLS_STYLE");
+    } else {
+        qputenv("QT_QUICK_CONTROLS_STYLE", before);
+    }
 }
 
 TEST(AppearanceTest, AMenuRowWritesItsKeyAsTheDesktopDoes)
