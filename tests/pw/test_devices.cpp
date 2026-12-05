@@ -980,7 +980,9 @@ TEST_F(Devices, PlayingBackIntoTheVirtualOutputASessionRecordsIsRefusedOnce)
     QSignalSpy opened(&facade, &EngineFacade::sessionOpened);
     QSignalSpy errors(&facade, &EngineFacade::error);
     facade.connectToPipeWire();
-    Pump engine;
+    // On the engine's connection: a second one on this thread reads as a
+    // lock-order inversion to ThreadSanitizer (see Pump).
+    Pump engine{facade.connection()};
     ASSERT_TRUE(engine.waitUntilReady());
     ASSERT_TRUE(engine.pumpUntil([&] { return facade.isConnected(); }));
 

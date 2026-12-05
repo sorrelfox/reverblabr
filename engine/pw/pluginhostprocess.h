@@ -151,7 +151,9 @@ public:
     /// count above never moves. The stillness has to be seen without a gap:
     /// a watch that was itself held up for longer than a tenth of a second —
     /// a machine asleep, a debugger — starts counting again, so waking up is
-    /// never taken for a hang.
+    /// never taken for a hang. In a sanitizer build the host's first few
+    /// cycles, where a plugin sets itself up, are judged by \a stalledAtMost
+    /// alone.
     void watch(std::function<std::uint64_t()> upstreamCycles,
                std::uint32_t stalledCycles = 3,
                std::chrono::milliseconds stalledFor = std::chrono::milliseconds{40},

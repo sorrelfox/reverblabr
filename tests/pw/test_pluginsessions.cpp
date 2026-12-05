@@ -495,6 +495,9 @@ protected:
             << dumpGraph();
     }
 
+    // **Let go of by a test that makes an engine**, which then waits on the
+    // engine's connection: a second connection on this thread reads as a
+    // lock-order inversion to ThreadSanitizer (see Pump).
     std::unique_ptr<Pump> m_pump;
     std::unique_ptr<Devices> m_sound;
     dsp::BlockRegistry m_registry = pluginRegistry();
@@ -625,6 +628,7 @@ void addAMeterBeside(EditedSession &session, const std::function<void()> &addNex
 // edit, the graph, the block's own meter and what the interface reads.
 TEST_F(PluginSessions, AMeterAddedBesideAPluginWhileItRunsHearsWhatItIsWiredTo)
 {
+    m_pump.reset();
     FakeApp app(appOptions("LiveAdd", "liveadd"));
     EditedSession session(m_registry);
     addAMeterBeside(session, [&session] {
@@ -636,6 +640,7 @@ TEST_F(PluginSessions, AMeterAddedBesideAPluginWhileItRunsHearsWhatItIsWiredTo)
 
 TEST_F(PluginSessions, AMeterAddedToASessionWithNoPluginWhileItRunsHearsWhatItIsWiredTo)
 {
+    m_pump.reset();
     FakeApp app(appOptions("LiveAdd", "liveadd"));
     EditedSession session(m_registry);
     addAMeterBeside(session, [] { });
@@ -1469,7 +1474,9 @@ TEST_F(PluginSessions, AWholeDragInAPluginsWindowIsOneUndoAndTheWindowFollowsIt)
     QString undoCode;
     QString sessionId;
     QStringList errors;
+    m_pump.reset();
     Engine engine(m_registry, SessionStore{sessions.path()});
+    Pump pump{engine.connection()};
     // After the engine: the plugin blocks read this catalogue.
     const TestLv2Catalogue catalogue;
     QObject::connect(&engine, &EngineFacade::sessionPatch, &engine, [&](const QString &, quint64, const QString &json) {
@@ -1488,9 +1495,9 @@ TEST_F(PluginSessions, AWholeDragInAPluginsWindowIsOneUndoAndTheWindowFollowsIt)
         &engine, &EngineFacade::error, &engine, [&](const QString &code, const QString &) { errors.append(code); });
 
     engine.connectToPipeWire();
-    ASSERT_TRUE(m_pump->pumpUntil([&] { return engine.isConnected(); }));
-    ASSERT_TRUE(m_pump->awaitNode(QString::fromLatin1(kInput)).has_value());
-    ASSERT_TRUE(m_pump->awaitNode(QString::fromLatin1(kOutput)).has_value());
+    ASSERT_TRUE(pump.pumpUntil([&] { return engine.isConnected(); }));
+    ASSERT_TRUE(pump.awaitNode(QString::fromLatin1(kInput)).has_value());
+    ASSERT_TRUE(pump.awaitNode(QString::fromLatin1(kOutput)).has_value());
     engine.createSession(u"Window"_s);
     ASSERT_FALSE(sessionId.isEmpty());
     const Session built = SessionBuilder{}
@@ -1512,33 +1519,33 @@ TEST_F(PluginSessions, AWholeDragInAPluginsWindowIsOneUndoAndTheWindowFollowsIt)
     engine.start(sessionId);
     SessionRuntime *runtime = engine.runtimeOf(sessionId);
     ASSERT_NE(runtime, nullptr);
-    ASSERT_TRUE(m_pump->pumpUntil([&] { return runtime->pluginHealth(u"p"_s) == PluginHealth::Running; }));
+    ASSERT_TRUE(pump.pumpUntil([&] { return runtime->pluginHealth(u"p"_s) == PluginHealth::Running; }));
     patched.clear();
 
     engine.setPluginWindow(sessionId, u"p"_s, true);
-    ASSERT_TRUE(m_pump->pumpUntil([&] { return !windows.isEmpty(); }));
+    ASSERT_TRUE(pump.pumpUntil([&] { return !windows.isEmpty(); }));
     EXPECT_TRUE(windows.front());
     // Both values of the drag, as patches every window follows.
-    ASSERT_TRUE(m_pump->pumpUntil([&] { return patched.size() >= 2; })) << patched.join(u'\n').toStdString() << "\n"
-                                                                        << errors.join(u'\n').toStdString() << "\n"
-                                                                        << catalogue.told().join(u',').toStdString();
+    ASSERT_TRUE(pump.pumpUntil([&] { return patched.size() >= 2; })) << patched.join(u'\n').toStdString() << "\n"
+                                                                     << errors.join(u'\n').toStdString() << "\n"
+                                                                     << catalogue.told().join(u',').toStdString();
     EXPECT_TRUE(patched.at(0).contains(u"0.25"_s)) << patched.at(0).toStdString();
     EXPECT_TRUE(patched.at(1).contains(u"0.3"_s)) << patched.at(1).toStdString();
     EXPECT_EQ(undoCode, u"edit.setParam"_s);
     // Let go of, and then nothing more.
-    ASSERT_TRUE(m_pump->pumpUntil([&] { return catalogue.told().contains(u"port 7 0.3"_s); }));
+    ASSERT_TRUE(pump.pumpUntil([&] { return catalogue.told().contains(u"port 7 0.3"_s); }));
 
     // **One Ctrl+Z, the whole drag**: back to the plugin's own default, in
     // the session, the plugin and its window.
     engine.undo(sessionId);
     // What is left to undo is the session being built.
     EXPECT_EQ(undoCode, u"edit.addBlock"_s) << "the drag was more than one step";
-    EXPECT_TRUE(m_pump->pumpUntil([&] { return catalogue.told().contains(u"port 0 1"_s); }))
+    EXPECT_TRUE(pump.pumpUntil([&] { return catalogue.told().contains(u"port 0 1"_s); }))
         << catalogue.told().join(u',').toStdString();
     EXPECT_NEAR(runtime->blockState().value(u"p"_s).value(u"gain"_s).toDouble(1.0), 1.0, 1e-6);
 
     engine.setPluginWindow(sessionId, u"p"_s, false);
-    ASSERT_TRUE(m_pump->pumpUntil([&] { return windows.size() == 2; }));
+    ASSERT_TRUE(pump.pumpUntil([&] { return windows.size() == 2; }));
     EXPECT_FALSE(windows.back());
     engine.closeSession(sessionId);
 }
@@ -1553,7 +1560,9 @@ TEST_F(PluginSessions, AnLv2PresetPutInFromThePanelIsOneUndoStateAndAll)
     QString undoCode;
     QString sessionId;
     QStringList errors;
+    m_pump.reset();
     Engine engine(m_registry, SessionStore{sessions.path()});
+    Pump pump{engine.connection()};
     const TestLv2Catalogue catalogue;
     QObject::connect(&engine, &EngineFacade::sessionPatch, &engine, [&](const QString &, quint64, const QString &json) {
         patched.append(json);
@@ -1576,9 +1585,9 @@ TEST_F(PluginSessions, AnLv2PresetPutInFromThePanelIsOneUndoStateAndAll)
     QObject::connect(
         &engine, &EngineFacade::error, &engine, [&](const QString &code, const QString &) { errors.append(code); });
     engine.connectToPipeWire();
-    ASSERT_TRUE(m_pump->pumpUntil([&] { return engine.isConnected(); }));
-    ASSERT_TRUE(m_pump->awaitNode(QString::fromLatin1(kInput)).has_value());
-    ASSERT_TRUE(m_pump->awaitNode(QString::fromLatin1(kOutput)).has_value());
+    ASSERT_TRUE(pump.pumpUntil([&] { return engine.isConnected(); }));
+    ASSERT_TRUE(pump.awaitNode(QString::fromLatin1(kInput)).has_value());
+    ASSERT_TRUE(pump.awaitNode(QString::fromLatin1(kOutput)).has_value());
     engine.createSession(u"Presets"_s);
     const Session built = SessionBuilder{}
                               .lv2(u"p"_s, QString::fromLatin1(kTestLv2))
@@ -1598,30 +1607,30 @@ TEST_F(PluginSessions, AnLv2PresetPutInFromThePanelIsOneUndoStateAndAll)
     engine.start(sessionId);
     SessionRuntime *runtime = engine.runtimeOf(sessionId);
     ASSERT_NE(runtime, nullptr);
-    ASSERT_TRUE(m_pump->pumpUntil([&] { return runtime->pluginHealth(u"p"_s) == PluginHealth::Running; }));
+    ASSERT_TRUE(pump.pumpUntil([&] { return runtime->pluginHealth(u"p"_s) == PluginHealth::Running; }));
 
     engine.setParam(sessionId, u"p"_s, u"gain"_s, u"[0.5]"_s);
-    ASSERT_TRUE(m_pump->pumpUntil([&] { return std::abs(m_sound->ratio() - 0.5f) < 1e-4f; }, 2s));
+    ASSERT_TRUE(pump.pumpUntil([&] { return std::abs(m_sound->ratio() - 0.5f) < 1e-4f; }, 2s));
     engine.savePluginPreset(sessionId, u"p"_s, u"Half"_s);
-    ASSERT_TRUE(m_pump->pumpUntil([&] { return presets.size() == 1; })) << errors.join(u',').toStdString();
+    ASSERT_TRUE(pump.pumpUntil([&] { return presets.size() == 1; })) << errors.join(u',').toStdString();
     const QString presetId = presets.at(0).toObject().value(u"id"_s).toString();
     engine.setParam(sessionId, u"p"_s, u"gain"_s, u"[2]"_s);
-    ASSERT_TRUE(m_pump->pumpUntil([&] { return std::abs(m_sound->ratio() - 2.0f) < 1e-4f; }, 2s));
+    ASSERT_TRUE(pump.pumpUntil([&] { return std::abs(m_sound->ratio() - 2.0f) < 1e-4f; }, 2s));
     // Saved, the settings were the preset's; moved, they are nobody's.
-    ASSERT_TRUE(m_pump->pumpUntil([&] { return shown.isEmpty(); }));
+    ASSERT_TRUE(pump.pumpUntil([&] { return shown.isEmpty(); }));
     patched.clear();
 
     // **Put in, as one edit with the plugin's state in it.**
     engine.loadPluginPreset(sessionId, u"p"_s, presetId);
-    ASSERT_TRUE(m_pump->pumpUntil([&] { return shown == presetId; })) << errors.join(u',').toStdString();
+    ASSERT_TRUE(pump.pumpUntil([&] { return shown == presetId; })) << errors.join(u',').toStdString();
     ASSERT_GE(patched.size(), 2);
     EXPECT_TRUE(patched.at(0).contains(u"\"state\""_s)) << patched.at(0).toStdString();
     EXPECT_TRUE(patched.join(u' ').contains(u"0.5"_s)) << patched.join(u'\n').toStdString();
-    EXPECT_TRUE(m_pump->pumpUntil([&] { return std::abs(m_sound->ratio() - 0.5f) < 1e-4f; }, 2s));
+    EXPECT_TRUE(pump.pumpUntil([&] { return std::abs(m_sound->ratio() - 0.5f) < 1e-4f; }, 2s));
 
     // **Taken back**: the gain and the state before it.
     engine.undo(sessionId);
-    EXPECT_TRUE(m_pump->pumpUntil([&] { return std::abs(m_sound->ratio() - 2.0f) < 1e-4f; }, 3s))
+    EXPECT_TRUE(pump.pumpUntil([&] { return std::abs(m_sound->ratio() - 2.0f) < 1e-4f; }, 3s))
         << "heard at " << m_sound->ratio();
     EXPECT_EQ(undoCode, u"edit.setParam"_s) << "the gain set before it is the step under it";
     engine.closeSession(sessionId);
@@ -1730,7 +1739,9 @@ TEST_F(PluginSessions, AClapPresetSavedFromABlockIsListedForThatPluginElsewhereA
     // What the engine says is kept in these, which outlive it.
     QList<QPair<QString, QJsonArray>> listed;
     QStringList errors;
+    m_pump.reset();
     Engine engine(m_registry, SessionStore{sessions.path()}, PresetStore{presets.path()});
+    Pump pump{engine.connection()};
     const TestClapCatalogue catalogue;
     QObject::connect(&engine, &EngineFacade::presetsListed, &engine, [&](const QString &typeId, const QString &json) {
         listed.append({typeId, QJsonDocument::fromJson(json.toUtf8()).array()});
@@ -1739,12 +1750,12 @@ TEST_F(PluginSessions, AClapPresetSavedFromABlockIsListedForThatPluginElsewhereA
         errors.append(code + u' ' + args);
     });
     engine.connectToPipeWire();
-    ASSERT_TRUE(m_pump->pumpUntil([&] { return engine.isConnected(); }));
-    ASSERT_TRUE(m_pump->awaitNode(QString::fromLatin1(kInput)).has_value());
-    ASSERT_TRUE(m_pump->awaitNode(QString::fromLatin1(kOutput)).has_value());
+    ASSERT_TRUE(pump.pumpUntil([&] { return engine.isConnected(); }));
+    ASSERT_TRUE(pump.awaitNode(QString::fromLatin1(kInput)).has_value());
+    ASSERT_TRUE(pump.awaitNode(QString::fromLatin1(kOutput)).has_value());
 
     // **Kept from one session**: the plugin at three quarters.
-    const QString first = startClapSession(engine, *m_pump, u"First"_s, u"p"_s);
+    const QString first = startClapSession(engine, pump, u"First"_s, u"p"_s);
     ASSERT_FALSE(first.isEmpty()) << errors.join(u'\n').toStdString();
     engine.setParam(first, u"p"_s, u"1"_s, u"[0.75]"_s);
     engine.savePreset(first, u"p"_s, u"Three quarters"_s, false);
@@ -1767,7 +1778,7 @@ TEST_F(PluginSessions, AClapPresetSavedFromABlockIsListedForThatPluginElsewhereA
 
     // **Listed in another session, for the same plugin, and put on**: the
     // plugin is at three quarters again, and the session says so.
-    const QString second = startClapSession(engine, *m_pump, u"Second"_s, u"q"_s);
+    const QString second = startClapSession(engine, pump, u"Second"_s, u"q"_s);
     ASSERT_FALSE(second.isEmpty());
     SessionRuntime *runtime = engine.runtimeOf(second);
     EXPECT_NEAR(runtime->blockState().value(u"q"_s).value(u"1"_s).toDouble(), 1.0, 1e-6);
@@ -1779,11 +1790,11 @@ TEST_F(PluginSessions, AClapPresetSavedFromABlockIsListedForThatPluginElsewhereA
     }));
     engine.applyPreset(second, u"q"_s, saved.value(u"id"_s).toString());
     ASSERT_TRUE(errors.isEmpty()) << errors.join(u'\n').toStdString();
-    EXPECT_TRUE(m_pump->pumpUntil(
+    EXPECT_TRUE(pump.pumpUntil(
         [&] { return std::abs(runtime->blockState().value(u"q"_s).value(u"1"_s).toDouble() - 0.75) < 1e-6; }));
     // **And taken back**, state and all.
     engine.undo(second);
-    EXPECT_TRUE(m_pump->pumpUntil(
+    EXPECT_TRUE(pump.pumpUntil(
         [&] { return std::abs(runtime->blockState().value(u"q"_s).value(u"1"_s).toDouble() - 1.0) < 1e-6; }));
     engine.closeSession(second);
 }

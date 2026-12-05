@@ -47,6 +47,25 @@ constexpr std::chrono::milliseconds kLongestLookGap{100};
 /// How long a window or a list of presets is waited for.
 constexpr std::chrono::milliseconds kAnswerWithin{15000};
 
+/// **A host's first cycles, judged by the longest stillness alone, in a
+/// sanitizer build.** A plugin sets itself up in its first cycle or two
+/// (LSP's do), and the instrumented host around it makes that slow: under
+/// ThreadSanitizer the second cycle came 50 to 75 ms after the first, where
+/// the debug build takes under 30, and three cycles before it in that time
+/// read as a hung host, which was killed and linked around. Every other
+/// build judges a host as it always has, from its first cycle on.
+#if defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
+constexpr std::uint64_t kSettlingCycles = 8;
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer)
+constexpr std::uint64_t kSettlingCycles = 8;
+#else
+constexpr std::uint64_t kSettlingCycles = 0;
+#endif
+#else
+constexpr std::uint64_t kSettlingCycles = 0;
+#endif
+
 } // namespace
 
 QString defaultPluginHostProgram()
@@ -249,7 +268,9 @@ public:
             sinceBeat.start();
             return;
         }
-        const bool afterUpstream = now - upstreamAtBeat >= stalledCycles && sinceBeat.elapsed() >= stalledFor.count();
+        const bool settling = beat < kSettlingCycles;
+        const bool afterUpstream =
+            !settling && now - upstreamAtBeat >= stalledCycles && sinceBeat.elapsed() >= stalledFor.count();
         const bool tooLong = sinceBeat.elapsed() >= stalledAtMost.count();
         if (afterUpstream || tooLong) {
             hungSaid = true;

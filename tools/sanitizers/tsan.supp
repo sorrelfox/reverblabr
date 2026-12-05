@@ -37,3 +37,21 @@ deadlock:libdbus-1.so
 # through the loop's eventfd, which ThreadSanitizer doesn't model, so the
 # first write by the data thread is reported as a race with the mapping.
 race:libpipewire-0.3.so
+
+# GLib, under Qt's event dispatcher, isn't built with ThreadSanitizer
+# either. Its wake-up file descriptor and its reader-writer locks are set
+# up lazily by one thread and used by another, which TSan reads as a race
+# inside GLib (g_wakeup_signal, g_rw_lock_reader_lock), in every program
+# that runs a Qt event loop beside a D-Bus or pooled thread.
+race:libglib-2.0.so
+
+# A graphics card's VA-API driver (Mesa's radeonsi_drv_video.so, and the
+# other *_drv_video.so), loaded when the video encoders are probed. Its
+# worker queue reuses a barrier on the stack of the thread that waits for
+# it, which TSan reads as a race inside the driver.
+race:_drv_video.so
+
+# The LSP plugins, a third party's binaries that the plugin tests load.
+# Their catalogue thread maps a process-shared mutex that their own code
+# then locks: a race TSan sees inside the plugin, which isn't ours to fix.
+race:lsp-plugins

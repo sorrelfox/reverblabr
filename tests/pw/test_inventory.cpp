@@ -29,8 +29,26 @@ using namespace Qt::StringLiterals;
 namespace
 {
 
+/// Whether this is a sanitizer build, as in test_scenarios.cpp: the engine
+/// and the daemon's client code run several times slower there.
+#if defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
+constexpr bool kSanitized = true;
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer)
+constexpr bool kSanitized = true;
+#else
+constexpr bool kSanitized = false;
+#endif
+#else
+constexpr bool kSanitized = false;
+#endif
+
 /// The 250 ms allowed between the graph moving and the lists saying so.
-constexpr qint64 kAllowed = 250;
+/// **A second under a sanitizer**, which is not the build the promise is
+/// about: ThreadSanitizer took 285 and 305 ms where the debug build takes a
+/// few dozen, and AddressSanitizer once 253 beside the other suites. A list
+/// that never follows the graph still fails there.
+constexpr qint64 kAllowed = kSanitized ? 1000 : 250;
 
 /// Loads a null device the way a virtual-device applet would, and gives back
 /// the module index to unload it with. Zero when pactl would not.

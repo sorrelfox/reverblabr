@@ -177,11 +177,26 @@ class Pump : public Waiter
 {
 public:
     Pump()
+        : m_own(std::make_unique<Connection>())
+        , m_connection(*m_own)
     {
         m_connection.setRetryDelays(std::chrono::milliseconds{50}, std::chrono::milliseconds{200});
-        m_manager.setSettleTime(std::chrono::milliseconds{10});
-        m_manager.setRetryDelays(std::chrono::milliseconds{50}, std::chrono::milliseconds{200});
+        configureManager();
         m_connection.start();
+    }
+
+    /// **On an engine's connection, in a test that has an engine.** A
+    /// connection keeps its PipeWire loop entered, which holds the loop's
+    /// lock, for as long as it is connected. Two of them on one thread, each
+    /// turned while the other is entered, take two locks in both orders: no
+    /// deadlock with a single thread, but a lock-order inversion to
+    /// ThreadSanitizer. So a test with an engine waits on the engine's own
+    /// connection rather than opening a second one beside it. The engine
+    /// must outlive the pump.
+    explicit Pump(Connection &shared)
+        : m_connection(shared)
+    {
+        configureManager();
     }
 
     Connection &connection()
@@ -210,7 +225,14 @@ public:
     }
 
 private:
-    Connection m_connection;
+    void configureManager()
+    {
+        m_manager.setSettleTime(std::chrono::milliseconds{10});
+        m_manager.setRetryDelays(std::chrono::milliseconds{50}, std::chrono::milliseconds{200});
+    }
+
+    std::unique_ptr<Connection> m_own;
+    Connection &m_connection;
     // The engine has a registry mirror and a link manager on the same
     // connection as its session nodes, so the tests do too: that is the
     // arrangement a session node actually runs in.

@@ -237,7 +237,7 @@ void process(ProcessContext &context) noexcept RB_NONBLOCKING;
 
 ### Suppressions
 
-Qt, KDE Frameworks and libdbus come from the distribution and aren't built with ThreadSanitizer, so TSan reports races, lock-order warnings and thread leaks inside them that aren't real. [`tools/sanitizers/tsan.supp`](../tools/sanitizers/tsan.supp) suppresses reports whose stack runs through those libraries, and each entry says why. Never add Reverblabr's own code to it: a race in our code has to be fixed.
+Qt, KDE Frameworks, GLib, libdbus, PipeWire, the graphics drivers and the third-party plugins the tests load come from elsewhere and aren't built with ThreadSanitizer, so TSan reports races, lock-order warnings and thread leaks inside them that aren't real. [`tools/sanitizers/tsan.supp`](../tools/sanitizers/tsan.supp) suppresses reports whose stack runs through those libraries, and each entry says why. Never add Reverblabr's own code to it: a race in our code has to be fixed.
 
 PipeWire unloads its modules (`dlclose`) when a client shuts down. Memory a module still refers to from its globals then looks leaked, so LeakSanitizer reports dozens of "leaks" with unknown frames under `pw_context_load_module`, even after a clean `pw_deinit()`. The `asan` test preset sets `PIPEWIRE_DLCLOSE=false`, which keeps the modules loaded: the false reports go away and real leaks still show. Set it too when you run a PipeWire client built with ASan by hand.
 
