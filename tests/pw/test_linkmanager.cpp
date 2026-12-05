@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <functional>
+#include <iostream>
 #include <memory>
 #include <optional>
 #include <random>
@@ -846,6 +847,13 @@ TEST_F(Links, AStreamItsMoveLeftSuspendedIsWokenAndComesBackWithItsLayout)
     Engine engine;
     ASSERT_TRUE(engine.waitUntilSettled());
     engine.manager().setLetGoBeforeMoves(false);
+    // **Refused links mean no repair to test**: on a busy machine the
+    // stream's ports can be remade before our links reach the server, which
+    // refuses them, and the stream then moves with no link of ours on it.
+    int refused = 0;
+    QObject::connect(&engine.manager(), &LinkManager::linkFailed, &engine.manager(), [&refused](LinkError error) {
+        refused += error == LinkError::FactoryRefused ? 1 : 0;
+    });
 
     CaptureNodeOptions target;
     target.name = "rbtest.links.mover";
@@ -905,7 +913,16 @@ TEST_F(Links, AStreamItsMoveLeftSuspendedIsWokenAndComesBackWithItsLayout)
         << "the policy never gave it the mono sink's layout";
     EXPECT_TRUE(engine.pumpUntil(runs, std::chrono::seconds{3}))
         << "the stream was left suspended on the mono sink: silent there";
-    EXPECT_EQ(engine.manager().wakeUpCount(), 1);
+    // **Woken, once**, unless the server refused our links (above): then
+    // nothing of ours was on the stream when it moved, it may land running,
+    // and the wake-up was not under test this time, which is said.
+    if (refused == 0) {
+        EXPECT_EQ(engine.manager().wakeUpCount(), 1);
+    } else {
+        EXPECT_LE(engine.manager().wakeUpCount(), 1);
+        std::cout << "note: the server refused " << refused
+                  << " of our links before the move, so the wake-up was not under test\n";
+    }
     EXPECT_TRUE(engine.pumpUntil([&] { return engine.manager().ownedLinkCount() == 0; }))
         << "a link of ours stayed on the stream after it was woken";
 

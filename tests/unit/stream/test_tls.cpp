@@ -281,7 +281,15 @@ TEST(TlsTest, NothingOlderThanTls12IsSpokenWhateverTheSystemAllows)
     if (!systemPolicyHandshakes(front.port())) {
         GTEST_SKIP() << "the system's own policy refuses TLS 1.1 here; the legacy-policy run shows the client's";
     }
+    // **Counted once the front has it too**: the front's thread counts a
+    // handshake after its own side of it ends, which can be after the
+    // client's, so a count read at once could still be short of it.
+    const auto counted = std::chrono::steady_clock::now() + 5s;
+    while (front.handshakes() == 0 && std::chrono::steady_clock::now() < counted) {
+        std::this_thread::sleep_for(10ms);
+    }
     const int before = front.handshakes();
+    ASSERT_EQ(before, 1) << "the front never counted the handshake the system's policy made";
     const std::expected<Connection, StreamError> refused =
         secureConnection("localhost", front.port(), authority.trustFile());
     ASSERT_FALSE(refused.has_value());
