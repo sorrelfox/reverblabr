@@ -96,6 +96,7 @@ Depends:
  qml6-module-qtquick-window,
  qt6-svg-plugins,
 Recommends:
+ pipewire-bin,
  polkitd,
  qml6-module-org-kde-layershell,
 Description: capture, process and route audio on your desktop

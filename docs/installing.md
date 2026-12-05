@@ -68,7 +68,7 @@ Download the file ending in `-1_amd64.deb`, the `.deb` without `ubuntu` in its n
 sudo apt install ./reverblabr_*-1_amd64.deb
 ```
 
-It recommends `polkitd`, for the password prompt of devices for all users, and `qml6-module-org-kde-layershell`, for the windows that float over other programs. Start Reverblabr from the application launcher, or with `reverblabr` in a terminal. To remove it:
+It recommends `pipewire-bin`, whose client configuration PipeWire's library reads (every PipeWire desktop has it already), `polkitd`, for the password prompt of devices for all users, and `qml6-module-org-kde-layershell`, for the windows that float over other programs. Start Reverblabr from the application launcher, or with `reverblabr` in a terminal. To remove it:
 
 ```sh
 sudo apt purge reverblabr
