@@ -22,7 +22,7 @@ namespace rb::dsp
 {
 
 /// What one ear hears, as the listening blocks start from it: the
-/// quietest level heard at each of eleven frequencies, and optionally the
+/// quietest level heard at each of fifteen frequencies, and optionally the
 /// level at which sound becomes too loud.
 ///
 /// **One ear.** Every listening block works on one ear (D1), and the
@@ -33,9 +33,16 @@ namespace rb::dsp
 /// editing one never makes the session be planned again: see
 /// audiogramParams().
 
-/// The frequencies an audiogram has a point at, in Hz, low to high.
-inline constexpr std::array<int, 11>
-    kAudiogramFrequenciesHz{125, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000};
+/// The frequencies an audiogram has a point at, in Hz, low to high: the
+/// eleven a hearing test usually checks, 125 Hz to 8 kHz, then the four
+/// above them that an extended high-frequency test adds, up to 16 kHz,
+/// where the listening blocks' filterbank ends.
+///
+/// **Only ever added to**: a point's frequency is in its parameters' ids
+/// (audiogramParamId()), so a session file holds it. A session from before
+/// a point existed has it unmeasured.
+inline constexpr std::array<int, 15>
+    kAudiogramFrequenciesHz{125, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 10000, 12500, 14000, 16000};
 inline constexpr std::size_t kAudiogramPoints = kAudiogramFrequenciesHz.size();
 
 /// What an audiogram's levels are measured in.

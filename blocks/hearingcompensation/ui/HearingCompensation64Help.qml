@@ -220,7 +220,7 @@ HelpPage {
         title: KI18n.i18nc("@title:group the quietest levels one ear hears, at each frequency", "Audiogram")
         paragraphs: [
             KI18n.i18nc("@info help page of the Hearing Compensation 64 block", "An audiogram is the chart a hearing test gives you: for each pitch, the quietest level the ear heard. If you have one for this ear, type it in here and the block can set its bands from it. Click the heading to open it."),
-            KI18n.i18nc("@info help page of the Hearing Compensation 64 block", "It has a line for each of the eleven pitches a hearing test usually checks, from 125 Hz to 8000 Hz. On each line, choose what was found:")
+            KI18n.i18nc("@info help page of the Hearing Compensation 64 block", "It has a line for each of the eleven pitches a hearing test usually checks, from 125 Hz to 8000 Hz, and for the four higher ones an extended test adds: 10000, 12500, 14000 and 16000 Hz. On each line, choose what was found:")
         ]
         points: [
             KI18n.i18nc("@info help page of the Hearing Compensation 64 block, one choice of an audiogram line", "The first choice, a dash, means nothing was measured at this pitch. The block works it out from the pitches either side."),

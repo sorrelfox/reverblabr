@@ -9,7 +9,8 @@
 // the control points exactly as the block draws them, the "now" line with
 // 64 values, a point dragged across and up, a point added where the curves
 // already are and taken out again, Fit from audiogram placing points and
-// its undo, Copy from the Other Ear taking the points over, and Add Point.
+// its undo, at the extended high frequencies too, Copy from the Other Ear
+// taking the points over, and Add Point.
 
 import QtQuick
 import QtTest
@@ -291,6 +292,32 @@ TestCase {
         SessionModel.undo();
         tryVerify(() => SessionModel.param(id, "point2Hz") === undefined, 1000, "one undo left the fit");
         compare(JSON.stringify(SessionModel.params(id)), JSON.stringify(before));
+    }
+
+    function test_theFitPlacesPointsAtTheExtendedHighFrequencies() {
+        const id = testCase.newBlock("");
+        const window = testCase.openPanel(id);
+        const panel = window.panel;
+        compare(panel.audiogramHz.slice(-4), [10000, 12500, 14000, 16000]);
+        SessionModel.setParams(id, [
+            ["audiogram4000", "heard"], ["audiogram4000Db", 30],
+            ["audiogram10000", "heard"], ["audiogram10000Db", 45],
+            ["audiogram12500", "heard"], ["audiogram12500Db", 55],
+            ["audiogram14000", "heard"], ["audiogram14000Db", 65],
+            ["audiogram16000", "noResponse"], ["audiogram16000Db", 90]
+        ]);
+        tryVerify(() => SessionModel.param(id, "audiogram16000Db") === 90, 1000);
+
+        panel.audiogramSection.expanded = true;
+        tryVerify(() => panel.fitButton.visible && panel.fitButton.width > 0, 1000, "the audiogram did not open");
+        mouseClick(panel.fitButton);
+        tryVerify(() => SessionModel.param(id, "point4Hz") === 16000, 1000, "the fit placed no point at 16 kHz");
+        const placed = [0, 1, 2, 3, 4].map(point => SessionModel.param(id, "point" + point + "Hz"));
+        compare(placed, [4000, 10000, 12500, 14000, 16000]);
+        tryVerify(() => panel.handles.count === 5, 1000, "a handle for each measured frequency");
+        compare(panel.unhelped, [16000], "the mark is not where the ear heard nothing");
+        // The point at 12.5 kHz is said as it is, not as 13 kHz.
+        compare(panel.hzText(SessionModel.param(id, "point2Hz")), "12.5 kHz");
     }
 
     function test_theOtherEarsPointsAreDrawnFaintlyAndCanBeCopied() {

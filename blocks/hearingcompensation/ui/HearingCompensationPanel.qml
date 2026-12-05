@@ -321,7 +321,10 @@ ColumnLayout {
 
     // --- the audiogram and the ceilings ---
 
-    readonly property var audiogramHz: [125, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000]
+    /// The audiogram's frequencies, the block's own (dsp::kAudiogramFrequenciesHz):
+    /// a usual hearing test's, then the four an extended one adds.
+    readonly property var audiogramHz: [125, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000,
+                                        10000, 12500, 14000, 16000]
     /// What may be found at each frequency, in the order the lists offer it.
     readonly property var audiogramMarks: ["none", "heard", "noResponse"]
     /// The block's ear, as a screen reader is told it.
@@ -613,9 +616,16 @@ ColumnLayout {
         return KI18n.i18nc("@item a gain in decibels", "%1 dB", (db > 0 ? "+" : "") + db.toFixed(1));
     }
 
+    /// A frequency to a tenth of a kilohertz: "750 Hz", "1.5 kHz", and from
+    /// 10 kHz up without the tenth when it is nought, "16 kHz", but with it
+    /// when it is not, "12.5 kHz", which an audiogram has a point at.
     function hzText(hz: real): string {
-        return hz >= 1000 ? KI18n.i18nc("@item a frequency in kilohertz", "%1 kHz", (hz / 1000).toFixed(hz >= 10000 ? 0 : 1))
-                          : KI18n.i18nc("@item a frequency in hertz", "%1 Hz", Math.round(hz));
+        if (hz < 1000) {
+            return KI18n.i18nc("@item a frequency in hertz", "%1 Hz", Math.round(hz));
+        }
+        const tenths = Math.round(hz / 100);
+        return KI18n.i18nc("@item a frequency in kilohertz", "%1 kHz",
+                           (tenths / 10).toFixed(hz >= 10000 && tenths % 10 === 0 ? 0 : 1));
     }
 
     /// A number on an axis: a true minus, and a plus on a gain above 0.
@@ -1510,8 +1520,8 @@ ColumnLayout {
                         currentIndex: panel.audiogramMarks.indexOf(panel.params[markBox.paramId] ?? "none")
                         onActivated: index => SessionModel.setParam(panel.blockId, markBox.paramId,
                                                                    panel.audiogramMarks[index])
-                        // **Its frequency and its ear**: eleven lists in a
-                        // row are eleven "—" to a screen reader otherwise.
+                        // **Its frequency and its ear**: fifteen lists in a
+                        // row are fifteen "—" to a screen reader otherwise.
                         Accessible.name: KI18n.i18nc("@label:listbox what one ear heard at a frequency of an audiogram, '1 kHz, left ear'",
                                                      "Audiogram at %1, %2", panel.hzText(modelData), panel.earText)
                     }

@@ -213,6 +213,67 @@ TEST(Audiogram, ItsParametersAreValidHiddenAndAutomatable)
     EXPECT_EQ(audiogramParamId(pointOf(1500), AudiogramField::LevelDb), "audiogram1500Db");
     EXPECT_EQ(audiogramParamId(pointOf(125), AudiogramField::TooLoudGiven), "audiogram125TooLoud");
     EXPECT_EQ(audiogramParamId(pointOf(8000), AudiogramField::TooLoudDb), "audiogram8000TooLoudDb");
+    EXPECT_EQ(audiogramParamId(pointOf(12500), AudiogramField::Mark), "audiogram12500");
+    EXPECT_EQ(audiogramParamId(pointOf(16000), AudiogramField::TooLoudDb), "audiogram16000TooLoudDb");
+}
+
+TEST(Audiogram, ItHasTheUsualTestsPointsAndTheExtendedOnesAbove)
+{
+    // The eleven of a usual hearing test, then the four an extended
+    // high-frequency test adds: an audiogram that has them loses none.
+    const std::vector<int> expected{
+        125, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 10000, 12500, 14000, 16000};
+    EXPECT_EQ(std::vector<int>(kAudiogramFrequenciesHz.begin(), kAudiogramFrequenciesHz.end()), expected);
+
+    std::set<std::string> ids;
+    for (const ParamDescriptor &param : audiogramParams()) {
+        EXPECT_TRUE(ids.insert(param.id).second) << param.id << " twice";
+    }
+    for (const int hz : {10000, 12500, 14000, 16000}) {
+        EXPECT_TRUE(ids.contains("audiogram" + std::to_string(hz))) << hz;
+        EXPECT_TRUE(ids.contains("audiogram" + std::to_string(hz) + "Db")) << hz;
+    }
+}
+
+TEST(Audiogram, TheExtendedPointsSetTheLevelAbove8kHz)
+{
+    Audiogram audiogram;
+    audiogram.points[pointOf(8000)] = {AudiogramMark::Heard, 30.0f, std::nullopt};
+    EXPECT_NEAR(*audiogramLevelAt(audiogram, 14000.0), 30.0f, 1e-4f) << "with nothing above 8 kHz, it carries on";
+
+    audiogram.points[pointOf(16000)] = {AudiogramMark::Heard, 70.0f, std::nullopt};
+    EXPECT_NEAR(*audiogramLevelAt(audiogram, std::sqrt(8000.0 * 16000.0)), 50.0f, 1e-4f)
+        << "halfway in octaves between 8 and 16 kHz";
+    EXPECT_NEAR(*audiogramLevelAt(audiogram, 16000.0), 70.0f, 1e-4f);
+    EXPECT_NEAR(*audiogramLevelAt(audiogram, 18000.0), 70.0f, 1e-4f) << "above 16 kHz it carries on";
+
+    audiogram.points[pointOf(12500)] = {AudiogramMark::Heard, 40.0f, 90.0f};
+    EXPECT_NEAR(*audiogramLevelAt(audiogram, 12500.0), 40.0f, 1e-4f);
+    EXPECT_EQ(nearestMeasuredPoint(audiogram, 13000.0), pointOf(12500));
+    EXPECT_NEAR(*audiogramTooLoudAt(audiogram, 16000.0), 90.0f, 1e-4f);
+
+    // **A band up there is fitted from them.** The same loss at 8 kHz and
+    // nothing measured above gave every band from 8 kHz up the same gain; a
+    // steeper loss measured at 16 kHz gives the top band more.
+    const FittingOptions options = defaultFittingOptions(AudiogramUnit::DbHl);
+    Audiogram usual;
+    usual.points[pointOf(8000)] = {AudiogramMark::Heard, 30.0f, std::nullopt};
+    Audiogram extended = usual;
+    extended.points[pointOf(16000)] = {AudiogramMark::Heard, 70.0f, std::nullopt};
+    const std::vector<double> hz{8000.0, 16000.0};
+    const std::vector<BandFit> carried = fitAudiogram(usual, hz, options);
+    const std::vector<BandFit> measured = fitAudiogram(extended, hz, options);
+    EXPECT_EQ(carried[1], carried[0]) << "nothing above 8 kHz: the top band is fitted as 8 kHz is";
+    EXPECT_EQ(measured[0], carried[0]) << "a point at 16 kHz changed the band at 8 kHz";
+    EXPECT_GT(measured[1].averageGainDb, carried[1].averageGainDb + 5.0f);
+    EXPECT_GT(measured[1].softGainDb, carried[1].softGainDb + 5.0f);
+
+    // And a point with no response there is marked there.
+    extended.points[pointOf(16000)].mark = AudiogramMark::NoResponse;
+    const std::vector<BandFit> unheard = fitAudiogram(extended, std::vector<double>{8000.0, 14000.0, 16000.0}, options);
+    EXPECT_FALSE(unheard[0].noResponse);
+    EXPECT_TRUE(unheard[1].noResponse) << "14 kHz is nearer 16 kHz than 8 kHz";
+    EXPECT_TRUE(unheard[2].noResponse);
 }
 
 TEST(Audiogram, APointInBetweenIsOnAStraightLineInLogFrequencyAndTheEndsCarryOn)
@@ -337,8 +398,8 @@ TEST(FittingRule, NoResponseAndMoreThanTheMostAreReportedBandByBand)
             beyond.insert(static_cast<int>(hz[band]));
         }
     }
-    // 6 kHz, and 8 kHz, whose nearest measured point it is.
-    EXPECT_EQ(noResponse, (std::set<int>{6000, 8000}));
+    // 6 kHz, and every point above it, whose nearest measured point it is.
+    EXPECT_EQ(noResponse, (std::set<int>{6000, 8000, 10000, 12500, 14000, 16000}));
     // S2 asks for more than 30 dB from 3 kHz up, and nowhere below 1.5 kHz.
     EXPECT_TRUE(beyond.contains(3000) && beyond.contains(4000) && beyond.contains(6000)) << beyond.size();
     EXPECT_FALSE(beyond.contains(250) || beyond.contains(500) || beyond.contains(1000)) << beyond.size();

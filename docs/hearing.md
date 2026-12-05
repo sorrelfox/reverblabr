@@ -67,7 +67,7 @@ Commands and D-Bus meet the same ranges and no dialog: a script is a deliberate 
 
 ## From an audiogram
 
-If you have an audiogram (the chart from a hearing test), you don't have to set the bands by hand. Open **Audiogram**, enter the quietest level heard at each frequency, and, if you know them, the levels where sound becomes too loud. Then press **Fit from Audiogram**. All bands are set in one step, and one undo takes it back. No band gets more than **Most gain**, nor more than 50 dB however high Most gain is.
+If you have an audiogram (the chart from a hearing test), you don't have to set the bands by hand. Open **Audiogram**, enter the quietest level heard at each frequency, and, if you know them, the levels where sound becomes too loud. It has the frequencies a hearing test usually checks, from 125 Hz to 8 kHz, and the four an extended test adds above them: 10, 12.5, 14 and 16 kHz. Leave out any your audiogram doesn't have. Then press **Fit from Audiogram**. All bands are set in one step, and one undo takes it back. No band gets more than **Most gain**, nor more than 50 dB however high Most gain is.
 
 A band where more gain is unlikely to help is marked. Often a better idea there is to move that sound somewhere the ear hears it, with [Frequency Lowering](#frequency-lowering).
 

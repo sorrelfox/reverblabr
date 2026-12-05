@@ -10,7 +10,8 @@
 // each band, a band's handle dragged up its curve, Fit from audiogram and its
 // undo, the other ear's curve and Copy from the Other Ear, and before/after;
 // Speed and Measured in in words, each audiogram list named by its
-// frequency and ear, and a fit that keeps under Most gain.
+// frequency and ear, a line for each of the block's audiogram points, those
+// above 8 kHz among them, and a fit that keeps under Most gain.
 
 import QtQuick
 import QtTest
@@ -305,16 +306,56 @@ TestCase {
         const panel = window.panel;
         panel.audiogramSection.expanded = true;
         const lists = testCase.markLists(panel);
-        compare(lists.length, 11);
+        compare(lists.length, 15);
         compare(lists[0].model, ["—", "Heard", "No response"]);
         compare(lists[0].Accessible.name, "Audiogram at 125 Hz, left ear");
         compare(lists[4].Accessible.name, "Audiogram at 1.0 kHz, left ear");
         compare(lists[10].Accessible.name, "Audiogram at 8.0 kHz, left ear");
+        // The extended test's, above: 12.5 kHz said as it is, not rounded.
+        compare(lists[11].Accessible.name, "Audiogram at 10 kHz, left ear");
+        compare(lists[12].Accessible.name, "Audiogram at 12.5 kHz, left ear");
+        compare(lists[13].Accessible.name, "Audiogram at 14 kHz, left ear");
+        compare(lists[14].Accessible.name, "Audiogram at 16 kHz, left ear");
         const names = lists.map(list => list.Accessible.name);
-        compare(new Set(names).size, 11, "two lists share a name");
+        compare(new Set(names).size, 15, "two lists share a name");
 
         SessionModel.setParam(id, "ear", "right");
         tryCompare(lists[4].Accessible, "name", "Audiogram at 1.0 kHz, right ear");
+    }
+
+    function test_theAudiogramHasALineForEveryPointTheBlockKeeps() {
+        // The panel's frequencies are the block's own: a point the block
+        // keeps and the panel has no line for could never be typed in, and
+        // a line for a point the block lacks would write to nothing.
+        const kept = BlockCatalogue.params("hearing.compensation16")
+            .map(param => /^audiogram([0-9]+)$/.exec(param.id))
+            .filter(found => found !== null)
+            .map(found => Number(found[1]));
+        compare(kept.length, 15);
+        const id = testCase.newBlock("");
+        const window = testCase.openPanel(id);
+        const panel = window.panel;
+        compare(panel.audiogramHz, kept);
+
+        // **A line above 8 kHz works**: what is typed there is kept, drawn on
+        // the levels view, and fitted from.
+        panel.audiogramSection.expanded = true;
+        const lists = testCase.markLists(panel);
+        const top = lists[lists.length - 1];
+        compare(top.paramId, "audiogram16000");
+        top.activated(1);
+        tryVerify(() => SessionModel.param(id, "audiogram16000") === "heard", 1000, "16 kHz was not kept");
+        SessionModel.setParams(id, [["audiogram8000", "heard"], ["audiogram8000Db", 20], ["audiogram16000Db", 70]]);
+        tryVerify(() => SessionModel.param(id, "audiogram16000Db") === 70, 1000);
+        panel.view = "levels";
+        tryVerify(() => panel.thresholdPoints.length === 2, 1000, "16 kHz is not on the levels view");
+        compare(panel.thresholdPoints[1].x, panel.xOfHz(16000));
+
+        tryVerify(() => panel.fitButton.visible && panel.fitButton.width > 0, 1000, "the audiogram did not open");
+        mouseClick(panel.fitButton);
+        tryVerify(() => SessionModel.param(id, "band15AverageGainDb") !== undefined, 1000, "the fit set nothing");
+        verify(SessionModel.param(id, "band15SoftGainDb") > SessionModel.param(id, "band12SoftGainDb"),
+               "the top band was not fitted from 16 kHz");
     }
 
     function test_theFitGivesNoBandMoreThanMostGain() {

@@ -13701,8 +13701,9 @@ msgstr ""
 msgctxt "@info help page of the Hearing Compensation 16 block"
 msgid ""
 "It has a line for each of the eleven pitches a hearing test usually checks, "
-"from 125 Hz to 8000 Hz. On each line, choose what was found:"
-msgstr "聽力檢查通常會測量十一個音高，從 125 Hz 到 8000 Hz，這裡每個音高各有一行。請在每一行選擇檢查結果："
+"from 125 Hz to 8000 Hz, and for the four higher ones an extended test adds: "
+"10000, 12500, 14000 and 16000 Hz. On each line, choose what was found:"
+msgstr "聽力檢查通常會測量十一個音高，從 125 Hz 到 8000 Hz，延伸檢查還會再加上更高的四個：10000、12500、14000 和 16000 Hz。這裡每個音高各有一行。請在每一行選擇檢查結果："
 
 #: blocks/hearingcompensation/ui/HearingCompensation16Help.qml:197
 msgctxt ""
@@ -14353,8 +14354,9 @@ msgstr ""
 msgctxt "@info help page of the Hearing Compensation 64 block"
 msgid ""
 "It has a line for each of the eleven pitches a hearing test usually checks, "
-"from 125 Hz to 8000 Hz. On each line, choose what was found:"
-msgstr "聽力檢查通常會測量十一個音高，從 125 Hz 到 8000 Hz，這裡每個音高各有一行。請在每一行選擇檢查結果："
+"from 125 Hz to 8000 Hz, and for the four higher ones an extended test adds: "
+"10000, 12500, 14000 and 16000 Hz. On each line, choose what was found:"
+msgstr "聽力檢查通常會測量十一個音高，從 125 Hz 到 8000 Hz，延伸檢查還會再加上更高的四個：10000、12500、14000 和 16000 Hz。這裡每個音高各有一行。請在每一行選擇檢查結果："
 
 #: blocks/hearingcompensation/ui/HearingCompensation64Help.qml:226
 msgctxt ""

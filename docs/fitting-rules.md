@@ -13,7 +13,7 @@ Reverblabr shapes sound for listening. It is not a medical device and measures n
 
 A block keeps one ear's audiogram among its own parameters, so each ear's block has its own.
 
-- **Eleven points:** 125, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000 and 8000 Hz. Any of them may be left out.
+- **Fifteen points:** 125, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000 and 8000 Hz, which a hearing test usually checks, and 10000, 12500, 14000 and 16000 Hz, which an extended high-frequency test adds. Any of them may be left out. 16 kHz is where the blocks' filterbank ends.
 - **At each point:**
   - whether anything was measured: nothing, heard, or no response (nothing heard even at the loudest level tried);
   - the quietest level heard, or for no response the loudest level tried;
@@ -31,7 +31,7 @@ Only published formulas that anyone may use are implemented. NAL-NL2 and DSL v5 
 
   0.31 × the loss there + 0.05 × (the losses at 500, 1000 and 2000 Hz added) + a constant,
 
-  where the constant is −17 dB at 250 Hz, −8 at 500, −3 at 750, +1 at 1000 and 1500, −1 at 2000 and −2 at 3000, 4000 and 6000. Below 250 Hz and above 6 kHz the nearest constant carries on.
+  where the constant is −17 dB at 250 Hz, −8 at 500, −3 at 750, +1 at 1000 and 1500, −1 at 2000 and −2 at 3000, 4000 and 6000. Below 250 Hz and above 6 kHz the nearest constant carries on: the published table stops at 6 kHz, so the points from 8 to 16 kHz are fitted with its 6 kHz constant.
 
   **This is NAL-R as published in 1986, without the NAL-RP extension** (Byrne, Parkinson & Newall, 1990). For a profound loss, where the losses at 500, 1000 and 2000 Hz add up to more than 180 dB, NAL-RP raises the averaged term to 9 + 0.116 × (that sum − 180). Without it, losses like N6 and N7 get less gain than NAL-RP would give them; those bands ask for more than the 50 dB maximum anyway and are marked. The 0.05 averaged term, the 0.31 slope and the constants at the six frequencies it lists (250, 500, 1000, 2000, 4000 and 6000 Hz) agree with the open-source NAL-R of the Clarity challenge toolkit (`clarity/enhancer/nalr.py`), which has the NAL-RP extension besides; the constants at 750, 1500 and 3000 Hz are the published table's.
 

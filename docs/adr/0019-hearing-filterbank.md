@@ -42,7 +42,7 @@ The spike measured four designs, offline, at 16 and 64 bands on the ERB scale fr
 - **Slow:** 50 ms and 1.5 s.
 - **Adaptive:** two detectors. A slow one (325 ms and 1 s) sets the gain; a syllabic one takes over while it stands 8 dB or more above the slow one; and the slow one is held still through that, for at most 300 ms. A 100 ms burst is caught at once and the gain is back within 51 ms of its end; a sound that stays loud longer is taken as the new level.
 
-**An audiogram on the bands.** Its values (at 125 Hz to 8 kHz) are interpolated linearly in dB over ERB-number to each band's centre, and held flat below the first and above the last point.
+**An audiogram on the bands.** Its values (at 125 Hz to 16 kHz) are interpolated linearly in dB over ERB-number to each band's centre, and held flat below the first and above the last point.
 
 **A limiter at the ceiling** follows the resynthesis in both blocks. Per-band ceilings do not stop bands adding up past it, and the first block of a sudden sound goes out at the gain set before it.
 

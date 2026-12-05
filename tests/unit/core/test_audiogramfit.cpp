@@ -394,6 +394,63 @@ TEST(AudiogramFit, ABlockSetThroughPointsGetsAPointAtEachMeasuredFrequency)
     EXPECT_TRUE(none->commands.empty());
 }
 
+TEST(AudiogramFit, TheExtendedHighFrequenciesAreFittedInBothBlocks)
+{
+    // The usual test's points and the four an extended one adds, every one
+    // of them measured, rising with the frequency, the top one not heard.
+    dsp::Audiogram audiogram;
+    std::vector<double> every;
+    for (std::size_t point = 0; point < dsp::kAudiogramPoints; ++point) {
+        audiogram.points[point] = {dsp::AudiogramMark::Heard, 10.0f + (5.0f * static_cast<float>(point)), std::nullopt};
+        every.push_back(dsp::kAudiogramFrequenciesHz[point]);
+    }
+    audiogram.points[pointOf(16000)].mark = dsp::AudiogramMark::NoResponse;
+
+    // **Through points: one at each**, 10 to 16 kHz among them.
+    BlockInstance points = blockWith(audiogram);
+    points.type = u"hearing.compensation64"_s;
+    const std::optional<AudiogramFit> placed = fitHearingBlock(points);
+    ASSERT_TRUE(placed.has_value());
+    EXPECT_EQ(placed->centresHz, every);
+    ASSERT_EQ(placed->bands.size(), dsp::kAudiogramPoints);
+    EXPECT_TRUE(placed->bands.back().noResponse) << "16 kHz was not heard";
+    EXPECT_FALSE(placed->bands[pointOf(14000)].noResponse);
+    BlockInstance fitted = points;
+    for (const EditCommand &command : placed->commands) {
+        const auto *set = std::get_if<SetParam>(&command);
+        ASSERT_NE(set, nullptr);
+        fitted.params.insert(set->key, set->value);
+    }
+    for (const int hz : {10000, 12500, 14000, 16000}) {
+        const std::size_t point = pointOf(hz);
+        EXPECT_TRUE(fitted.params.value(pointOnParamId(point)).toBool()) << hz;
+        EXPECT_DOUBLE_EQ(fitted.params.value(pointHzParamId(point)).toDouble(), hz);
+    }
+
+    // **Band by band: the top band is fitted from 16 kHz**, not from 8 kHz
+    // carried on as before the extended points.
+    BlockInstance bands = blockWith(audiogram);
+    bands.type = u"hearing.compensation16"_s;
+    dsp::Audiogram toEightKilohertz = audiogram;
+    for (const int hz : {10000, 12500, 14000, 16000}) {
+        toEightKilohertz.points[pointOf(hz)] = {};
+    }
+    BlockInstance usual = blockWith(toEightKilohertz);
+    usual.type = u"hearing.compensation16"_s;
+    const std::optional<AudiogramFit> extended = fitHearingBlock(bands);
+    const std::optional<AudiogramFit> carried = fitHearingBlock(usual);
+    ASSERT_TRUE(extended.has_value() && carried.has_value());
+    ASSERT_EQ(extended->centresHz.size(), 16U);
+    EXPECT_NEAR(extended->centresHz.back(), 16000.0, 1.0);
+    EXPECT_GT(extended->bands.back().averageGainDb, carried->bands.back().averageGainDb);
+    EXPECT_TRUE(extended->bands.back().noResponse);
+    EXPECT_FALSE(carried->bands.back().noResponse);
+    // Below 8 kHz nothing changes.
+    for (std::size_t band = 0; band < 16 && extended->centresHz[band] <= 8000.0; ++band) {
+        EXPECT_EQ(extended->bands[band], carried->bands[band]) << "band " << band;
+    }
+}
+
 TEST_F(FitInTheEngine, FittingABlockSetThroughPointsAndUndoingItRestoresEveryPoint)
 {
     BlockInstance block = blockWith(sloping());

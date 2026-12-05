@@ -146,6 +146,13 @@ AudiogramFit fitFromAudiogram(const BlockInstance &block,
     return fit;
 }
 
+// **Every point of an audiogram can be a control point**: there are enough
+// of them, and each frequency is one a point may be at (the filterbank's
+// range).
+static_assert(dsp::kAudiogramPoints <= kHearingPoints);
+static_assert(dsp::kAudiogramFrequenciesHz.front() >= dsp::kErbLowestHz
+              && dsp::kAudiogramFrequenciesHz.back() <= dsp::kErbHighestHz);
+
 AudiogramFit
 fitPointsFromAudiogram(const BlockInstance &block, const dsp::FittingOptions &options, float ceilingOffsetDb)
 {
